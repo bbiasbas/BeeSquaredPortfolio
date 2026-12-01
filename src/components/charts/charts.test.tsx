@@ -26,7 +26,7 @@ describe("charts", () => {
   });
 
   it("no hex colours in chart source", () => {
-    const hex = new RegExp("#" + "[0-9a-fA-F]{3,8}" + "\b");
+    const hex = new RegExp("#" + "[0-9a-fA-F]{3,8}" + "\\b");
     for (const f of readdirSync(__dirname)) {
       expect(readFileSync(join(__dirname, f), "utf8"), f).not.toMatch(hex);
     }
