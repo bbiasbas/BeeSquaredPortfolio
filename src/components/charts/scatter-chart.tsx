@@ -27,7 +27,7 @@ export function ScatterChart({ data, x, y, label, xLabel, yLabel, title }: Props
           cursor={{ strokeDasharray: "3 3", stroke: chartTheme.grid }}
           labelFormatter={(_l, p) => (label && p?.[0] ? String(p[0].payload?.[label] ?? "") : "")}
         />
-        <Scatter data={data} fill={seriesColor(0)} />
+        <Scatter data={data} fill={seriesColor(0)} isAnimationActive={false} />
       </RScatterChart>
     </ChartFrame>
   );

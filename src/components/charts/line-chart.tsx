@@ -14,7 +14,7 @@ export function LineChart({ data, x, y, title }: CartesianProps) {
         <YAxis tick={tick} stroke={chartTheme.axis} />
         <Tooltip {...tooltipStyle} />
         {toKeys(y).map((k, i) => (
-          <Line key={k} dataKey={k} stroke={seriesColor(i)} strokeWidth={2} dot={false} />
+          <Line key={k} dataKey={k} stroke={seriesColor(i)} strokeWidth={2} dot={false} isAnimationActive={false} />
         ))}
       </RLineChart>
     </ChartFrame>

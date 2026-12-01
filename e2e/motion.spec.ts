@@ -1,4 +1,18 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
+
+// Running `develop` animations on the lead plate, counted once Recharts has inserted its svg
+// (the svg only exists after hydration, and that is where the animation attaches).
+async function developAnimations(page: Page) {
+  const svg = page.locator("[data-plates] > :first-child svg").first();
+  await svg.waitFor({ state: "attached" });
+  return svg.evaluate(
+    (el) =>
+      el
+        .closest("[data-plates]")!
+        .getAnimations({ subtree: true })
+        .filter((a) => (a as CSSAnimation).animationName === "develop").length,
+  );
+}
 
 test("reduced motion shows final hero state immediately", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
@@ -7,9 +21,14 @@ test("reduced motion shows final hero state immediately", async ({ page }) => {
   await expect(h1).toBeVisible({ timeout: 100 });
   await expect(h1).toHaveCSS("opacity", "1", { timeout: 100 });
   // The plate is the hero entrance: with reduced motion it is finished from the start.
-  const plate = page.getByRole("img", { name: "Practice vs score" });
-  await expect(plate).toBeVisible({ timeout: 100 });
-  expect(await plate.evaluate((el) => el.closest("[data-plates]")?.getAnimations({ subtree: true }).length ?? -1)).toBe(0);
+  await expect(page.getByRole("img", { name: "Practice vs score" })).toBeVisible({ timeout: 100 });
+  expect(await developAnimations(page)).toBe(0);
+});
+
+test("without reduced motion the plate develops in", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/");
+  expect(await developAnimations(page)).toBeGreaterThanOrEqual(1);
 });
 
 test("hovering a checklist row swaps the plate and wall label", async ({ page }) => {

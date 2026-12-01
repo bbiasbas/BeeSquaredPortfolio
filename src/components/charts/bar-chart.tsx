@@ -20,7 +20,7 @@ export function BarChart({ data, x, y, title }: CartesianProps) {
         <YAxis tick={tick} stroke={chartTheme.axis} />
         <Tooltip {...tooltipStyle} />
         {toKeys(y).map((k, i) => (
-          <Bar key={k} dataKey={k} fill={seriesColor(i)} radius={[2, 2, 0, 0]} />
+          <Bar key={k} dataKey={k} fill={seriesColor(i)} radius={[2, 2, 0, 0]} isAnimationActive={false} />
         ))}
       </RBarChart>
     </ChartFrame>
