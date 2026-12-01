@@ -3,11 +3,12 @@ import path from "node:path";
 import matter from "gray-matter";
 import { ProjectFrontmatter, parseOrThrow, type Project } from "./schemas";
 
+// Routes that read content are prerendered, so the build need not trace this folder.
 export async function getProjects(dir = path.join(process.cwd(), "content/projects")): Promise<Project[]> {
-  const files = (await readdir(dir)).filter((f) => f.endsWith(".mdx"));
+  const files = (await readdir(/*turbopackIgnore: true*/ dir)).filter((f) => f.endsWith(".mdx"));
   const projects = await Promise.all(
     files.map(async (file) => {
-      const { data, content } = matter(await readFile(path.join(dir, file), "utf8"));
+      const { data, content } = matter(await readFile(path.join(/*turbopackIgnore: true*/ dir, file), "utf8"));
       return { ...parseOrThrow(ProjectFrontmatter, data, file), body: content };
     }),
   );

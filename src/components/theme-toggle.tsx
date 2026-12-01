@@ -7,7 +7,7 @@ type Theme = "light" | "dark";
 const DARK_QUERY = "(prefers-color-scheme: dark)";
 
 // Re-read on toggle clicks (data-theme changes) and on OS theme changes.
-function subscribe(onChange: () => void) {
+export function subscribe(onChange: () => void) {
   const media = window.matchMedia(DARK_QUERY);
   media.addEventListener("change", onChange);
   const observer = new MutationObserver(onChange);
@@ -18,7 +18,7 @@ function subscribe(onChange: () => void) {
   };
 }
 
-function currentTheme(): Theme {
+export function currentTheme(): Theme {
   const chosen = document.documentElement.dataset.theme;
   if (chosen === "light" || chosen === "dark") return chosen;
   return window.matchMedia(DARK_QUERY).matches ? "dark" : "light";
