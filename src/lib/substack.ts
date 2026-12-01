@@ -10,6 +10,18 @@ export type SubstackPost = {
   coverImage: string | null;
 };
 
+/** Hosts next/image may load covers from; next.config.ts builds its remotePatterns from this. */
+export const COVER_IMAGE_HOSTS = ["substackcdn.com", "substack-post-media.s3.amazonaws.com"];
+
+function allowedCover(url: string): string | null {
+  try {
+    const u = new URL(url);
+    return u.protocol === "https:" && COVER_IMAGE_HOSTS.includes(u.hostname) ? url : null;
+  } catch {
+    return null;
+  }
+}
+
 const parser = new XMLParser({ ignoreAttributes: false, attributeNamePrefix: "@_" });
 
 const text = (v: unknown) => (typeof v === "string" || typeof v === "number" ? String(v).trim() : "");
@@ -45,7 +57,7 @@ export function parseFeed(xml: string): SubstackPost[] {
       url,
       date: new Date(time).toISOString(),
       excerpt: toExcerpt(text(item.description)),
-      coverImage: text(enclosure?.["@_url"]) || null,
+      coverImage: allowedCover(text(enclosure?.["@_url"])),
     });
   }
   return posts.sort((a, b) => b.date.localeCompare(a.date));

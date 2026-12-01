@@ -18,6 +18,16 @@ describe("parseFeed", () => {
     expect(posts[1].excerpt).toBe("No cover here & no fuss.");
   });
 
+  it("keeps covers on allow-listed hosts and drops others", () => {
+    const item = (url: string) =>
+      `<rss><channel><item><title>T</title><link>https://x.test/p</link><pubDate>Tue, 10 Jun 2025 09:00:00 GMT</pubDate><enclosure url="${url}"/></item></channel></rss>`;
+    const s3 = "https://substack-post-media.s3.amazonaws.com/public/images/a.jpg";
+    expect(parseFeed(item(s3))[0].coverImage).toBe(s3);
+    expect(parseFeed(item("https://evil.example.com/x.jpg"))[0].coverImage).toBeNull();
+    expect(parseFeed(item("http://substackcdn.com/x.jpg"))[0].coverImage).toBeNull();
+    expect(parseFeed(item("not a url"))[0].coverImage).toBeNull();
+  });
+
   it("returns [] for empty channel", () => {
     expect(parseFeed(fixture("feed-empty.xml"))).toEqual([]);
   });
