@@ -20,3 +20,12 @@ export async function getProjects(dir = path.join(process.cwd(), "content/projec
 export async function getProject(slug: string, dir?: string): Promise<Project | null> {
   return (await getProjects(dir)).find((p) => p.slug === slug) ?? null;
 }
+
+/** The plate: props of the body's own `<Chart data="<heroChart>" …/>` tag (ruling R14), or null if none. */
+export function heroChartProps({ heroChart, body }: Pick<Project, "heroChart" | "body">): Record<string, string> | null {
+  for (const [, attrs] of body.matchAll(/<Chart\s([^>]*?)\/>/g)) {
+    const props = Object.fromEntries([...attrs.matchAll(/(\w+)="([^"]*)"/g)].map(([, key, value]) => [key, value]));
+    if (props.data === heroChart) return props;
+  }
+  return null;
+}

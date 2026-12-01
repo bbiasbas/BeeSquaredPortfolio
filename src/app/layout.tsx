@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { Archivo, Fragment_Mono, Source_Serif_4 } from "next/font/google";
-import { ThemeToggle } from "@/components/theme-toggle";
+import { SiteFooter } from "@/components/site-footer";
+import { SiteHeader } from "@/components/site-header";
+import { siteConfig } from "@/config/site";
 import "./globals.css";
 
 const archivo = Archivo({
@@ -25,8 +27,10 @@ const fragmentMono = Fragment_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "bee-squared",
-  description: "Data-analytics projects by bee-squared.",
+  metadataBase: new URL(siteConfig.url),
+  title: { default: siteConfig.name, template: `%s — ${siteConfig.name}` },
+  description: siteConfig.description,
+  openGraph: { type: "website", siteName: siteConfig.name },
 };
 
 // Applies a stored theme before first paint. With nothing stored, CSS follows the OS.
@@ -43,11 +47,15 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
       <body className="min-h-full flex flex-col">
-        {/* Temporary: Task 8 moves the toggle into the site header. */}
-        <div className="flex justify-end px-6 pt-4">
-          <ThemeToggle />
-        </div>
+        <a
+          href="#main"
+          className="sr-only bg-bg px-4 py-2 focus:not-sr-only focus:absolute focus:left-6 focus:top-4 focus:z-10"
+        >
+          Skip to content
+        </a>
+        <SiteHeader />
         {children}
+        <SiteFooter />
       </body>
     </html>
   );

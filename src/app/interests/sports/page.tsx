@@ -3,13 +3,13 @@ import Image from "next/image";
 import { getSportsGallery } from "@/lib/content/interests";
 import { r2Url } from "@/lib/r2";
 
-export const metadata: Metadata = { title: "Sports — bee-squared" };
+export const metadata: Metadata = { title: "Sports" };
 
 export default function SportsPage() {
   const photos = getSportsGallery();
 
   return (
-    <main className="mx-auto w-full max-w-[1440px] px-6 pb-[clamp(6rem,4rem+6vw,10rem)] pt-16">
+    <main id="main" className="mx-auto w-full max-w-[1440px] px-6 pb-[clamp(6rem,4rem+6vw,10rem)] pt-16">
       <h1 className="max-w-[14ch] text-display font-medium [font-stretch:112%]">
         Sports <em className="font-serif font-normal [font-stretch:100%]">gallery</em>
       </h1>

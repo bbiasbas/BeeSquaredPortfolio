@@ -2,14 +2,14 @@ import type { Metadata } from "next";
 import { PostCard } from "@/components/post-card";
 import { getSubstackPosts } from "@/lib/substack";
 
-export const metadata: Metadata = { title: "Blog — bee-squared" };
+export const metadata: Metadata = { title: "Blog" };
 export const revalidate = 3600;
 
 export default async function BlogPage() {
   const posts = await getSubstackPosts();
 
   return (
-    <main className="mx-auto w-full max-w-[1440px] px-6 pb-[clamp(6rem,4rem+6vw,10rem)] pt-16">
+    <main id="main" className="mx-auto w-full max-w-[1440px] px-6 pb-[clamp(6rem,4rem+6vw,10rem)] pt-16">
       <h1 className="max-w-[14ch] text-display font-medium [font-stretch:112%]">
         Notes on <em className="font-serif font-normal [font-stretch:100%]">data</em>
       </h1>

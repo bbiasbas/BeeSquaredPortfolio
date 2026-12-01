@@ -2,13 +2,13 @@ import type { Metadata } from "next";
 import { ProjectCard } from "@/components/project-card";
 import { getProjects } from "@/lib/content/projects";
 
-export const metadata: Metadata = { title: "Projects — bee-squared" };
+export const metadata: Metadata = { title: "Projects" };
 
 export default async function ProjectsPage() {
   const projects = await getProjects();
 
   return (
-    <main className="mx-auto w-full max-w-[1440px] px-6 pb-[clamp(6rem,4rem+6vw,10rem)] pt-16">
+    <main id="main" className="mx-auto w-full max-w-[1440px] px-6 pb-[clamp(6rem,4rem+6vw,10rem)] pt-16">
       <h1 className="max-w-[14ch] text-display font-medium [font-stretch:112%]">
         Data analysis <em className="font-serif font-normal [font-stretch:100%]">projects</em>
       </h1>

@@ -13,7 +13,7 @@ export async function generateStaticParams() {
 
 export async function generateMetadata({ params }: PageProps<"/projects/[slug]">): Promise<Metadata> {
   const project = await getProject((await params).slug);
-  return project ? { title: `${project.title} — bee-squared`, description: project.summary } : {};
+  return project ? { title: project.title, description: project.summary } : {};
 }
 
 export default async function ProjectPage({ params }: PageProps<"/projects/[slug]">) {
@@ -32,7 +32,7 @@ export default async function ProjectPage({ params }: PageProps<"/projects/[slug
   ].filter((l) => !!l);
 
   return (
-    <main className="mx-auto w-full max-w-[1440px] px-6 pb-[clamp(6rem,4rem+6vw,10rem)] pt-16">
+    <main id="main" className="mx-auto w-full max-w-[1440px] px-6 pb-[clamp(6rem,4rem+6vw,10rem)] pt-16">
       <header className="grid gap-x-6 gap-y-10 md:grid-cols-12">
         <div className="md:col-span-8">
           <p className="text-sm font-medium tabular-nums tracking-[0.02em] text-muted [font-stretch:125%]">{number}</p>

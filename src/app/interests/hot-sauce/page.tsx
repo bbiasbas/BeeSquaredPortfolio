@@ -2,13 +2,13 @@ import type { Metadata } from "next";
 import { ScatterChart } from "@/components/charts";
 import { getHotSauces } from "@/lib/content/interests";
 
-export const metadata: Metadata = { title: "Hot sauce — bee-squared" };
+export const metadata: Metadata = { title: "Hot sauce" };
 
 export default function HotSaucePage() {
   const sauces = getHotSauces();
 
   return (
-    <main className="mx-auto w-full max-w-[1440px] px-6 pb-[clamp(6rem,4rem+6vw,10rem)] pt-16">
+    <main id="main" className="mx-auto w-full max-w-[1440px] px-6 pb-[clamp(6rem,4rem+6vw,10rem)] pt-16">
       <h1 className="max-w-[14ch] text-display font-medium [font-stretch:112%]">
         Hot <em className="font-serif font-normal [font-stretch:100%]">sauce</em>
       </h1>

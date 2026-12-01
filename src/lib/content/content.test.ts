@@ -3,7 +3,7 @@ import { existsSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { getHotSauces, getSportsGallery } from "./interests";
-import { getProject, getProjects } from "./projects";
+import { getProject, getProjects, heroChartProps } from "./projects";
 
 const fx = path.join(__dirname, "__fixtures__");
 
@@ -26,6 +26,12 @@ describe("projects", () => {
 
   it("getProject returns null for unknown slug", async () => {
     expect(await getProject("nope")).toBeNull();
+  });
+
+  it("heroChartProps reads the body's Chart tag for heroChart", () => {
+    const body = `<Chart data="a.json" kind="bar" x="m" y="n" title="A" />\n\n<Chart data="b.json" kind="scatter" x="h" y="s" label="name" title="B" />`;
+    expect(heroChartProps({ heroChart: "b.json", body })).toEqual({ data: "b.json", kind: "scatter", x: "h", y: "s", label: "name", title: "B" });
+    expect(heroChartProps({ heroChart: "c.json", body })).toBeNull();
   });
 });
 

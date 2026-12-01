@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
-export const metadata: Metadata = { title: "Interests — bee-squared" };
+export const metadata: Metadata = { title: "Interests" };
 
 const interests = [
   { href: "/interests/hot-sauce", title: "Hot sauce", blurb: "Every bottle I have tried, rated, with heat plotted against score." },
@@ -10,7 +10,7 @@ const interests = [
 
 export default function InterestsPage() {
   return (
-    <main className="mx-auto w-full max-w-[1440px] px-6 pb-[clamp(6rem,4rem+6vw,10rem)] pt-16">
+    <main id="main" className="mx-auto w-full max-w-[1440px] px-6 pb-[clamp(6rem,4rem+6vw,10rem)] pt-16">
       <h1 className="max-w-[14ch] text-display font-medium [font-stretch:112%]">
         Outside <em className="font-serif font-normal [font-stretch:100%]">work</em>
       </h1>

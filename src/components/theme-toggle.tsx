@@ -41,7 +41,7 @@ export function ThemeToggle() {
           // Storage blocked: the choice lasts for this page view only.
         }
       }}
-      className="text-sm text-muted underline-offset-4 hover:text-fg hover:underline"
+      className="py-2 text-sm text-muted underline-offset-4 hover:text-fg hover:underline"
     >
       {theme ? (next === "dark" ? "Dark" : "Light") : "Theme"}
     </button>

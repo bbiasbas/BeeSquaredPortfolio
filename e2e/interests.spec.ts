@@ -4,7 +4,7 @@ test("hot sauce page shows chart and all items", async ({ page }) => {
   const res = await page.goto("/interests/hot-sauce");
   expect(res?.status()).toBe(200);
   await expect(page.getByRole("img", { name: "Heat vs rating" })).toBeVisible();
-  expect(await page.getByRole("list").last().getByRole("listitem").count()).toBe(6);
+  await expect(page.getByRole("main").getByRole("listitem")).toHaveCount(6);
 });
 
 test("every gallery img has non-empty alt", async ({ page }) => {
