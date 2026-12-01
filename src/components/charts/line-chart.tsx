@@ -7,7 +7,7 @@ import { chartTheme, seriesColor } from "./theme";
 
 export function LineChart({ data, x, y, title }: CartesianProps) {
   return (
-    <ChartFrame title={title}>
+    <ChartFrame title={title} data={data} columns={[x, ...toKeys(y)]}>
       <RLineChart data={data}>
         <CartesianGrid stroke={chartTheme.grid} vertical={false} />
         <XAxis dataKey={x} tick={tick} stroke={chartTheme.axis} />

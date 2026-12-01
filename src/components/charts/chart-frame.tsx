@@ -19,10 +19,37 @@ export const tooltipStyle = {
 
 export const toKeys = (y: string | string[]) => (Array.isArray(y) ? y : [y]);
 
-export function ChartFrame({ title, children }: { title: string; children: ReactElement }) {
+type FrameProps = { title: string; data: Record<string, unknown>[]; columns: string[]; children: ReactElement };
+
+export function ChartFrame({ title, data, columns, children }: FrameProps) {
   return (
     <figure className="m-0">
       <div role="img" aria-label={title} className="h-80 w-full">
+        {/* Without JS Recharts draws nothing, so the plate shows its rows instead. */}
+        <noscript>
+          <table className="w-full font-mono text-xs tabular-nums">
+            <thead>
+              <tr className="border-b border-border text-left text-muted">
+                {columns.map((c) => (
+                  <th key={c} className="py-2 pr-4 font-normal">
+                    {c}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {data.map((row, i) => (
+                <tr key={i} className="border-b border-border">
+                  {columns.map((c) => (
+                    <td key={c} className="py-2 pr-4">
+                      {String(row[c] ?? "")}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </noscript>
         {/* initialDimension keeps Recharts quiet where layout is unmeasured (jsdom, first paint) */}
         <ResponsiveContainer width="100%" height="100%" initialDimension={{ width: 640, height: 320 }}>
           {children}

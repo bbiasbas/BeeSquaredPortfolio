@@ -92,7 +92,7 @@ Mode: Experience. The work leads from the first viewport. References set the cra
 
 Key characteristics:
 - Achromatic chrome. In any viewport, the chart is the only thing in colour, plus the accent on the one selected thing.
-- Numbered everything: projects, case-study sections and home sections carry catalogue numbers.
+- Numbered everything: projects carry catalogue numbers ("No. 02") and case-study sections carry section numbers ("01").
 - Square corners, 1px hairlines, no shadows, no gradients.
 
 ## Colors
@@ -136,9 +136,10 @@ Three families, all loaded through `next/font/google` in `src/app/layout.tsx`:
 
 ### Hierarchy
 
-- Display (`text-display`, `clamp(3rem, 2rem + 6vw, 7.5rem)`, line-height 0.95, tracking -0.035em): one per page, at the top.
+- Display (`text-display`, `clamp(3rem, 2rem + 6vw, 7.5rem)`, line-height 0.95, tracking -0.035em): one per page, at the top. On Home from md up it is capped at `min(6.5vw, 7.5rem)`, because the statement shares the first viewport with the plate in a five-column slot and the uncapped size breaks words there.
+- Case-study title: the h1 sits in the wall label at heading scale (`text-3xl`/`md:text-4xl`), so the plate, not the title, dominates the header.
 - Heading: Archivo 500, around 2.25rem, tight leading.
-- Catalogue number: Archivo 500 expanded, small, tabular figures (`tabular-nums`), printed before headings and rows: `01`, `02`.
+- Catalogue number: Archivo 500 expanded, small, tabular figures (`tabular-nums`). Works are numbered as catalogue entries, `No. 01`, `No. 02`, on checklist rows, wall labels and case-study headers. Case-study sections use bare section numbers, `01` to `05`. The two never share a form.
 - Body: Source Serif 4, 1.125rem / 1.6, measure 60–70ch.
 - Label: Archivo 400, 0.875rem, label grey.
 - Chart text: Fragment Mono 0.75rem.
@@ -172,23 +173,25 @@ Minimal nav, borrowed from Break Point: the wordmark "bee-squared" in Archivo on
 
 ### Theme toggle
 
-`src/components/theme-toggle.tsx`. A text button in label grey that names the theme it switches to ("Dark" / "Light"). Its accessible name is "Switch to dark theme" or "Switch to light theme". It sets `data-theme` on `<html>` and stores the choice in `localStorage.theme`. With nothing stored, CSS follows the OS setting. An inline script in `layout.tsx` applies a stored choice before first paint. For now it is mounted in the layout; Task 8 moves it into the header.
+`src/components/theme-toggle.tsx`. A text button in label grey that names the theme it switches to ("Dark" / "Light"). Its accessible name is "Switch to dark theme" or "Switch to light theme". It sets `data-theme` on `<html>` and stores the choice in `localStorage.theme`. With nothing stored, CSS follows the OS setting. An inline script in `layout.tsx` applies a stored choice before first paint. It sits in the header after the nav.
 
 ### Plate and wall label (signature)
 
 This is the hero centerpiece of Home and the header of each case study.
 - **Plate:** the project's `heroChart`, rendered large (about 60% of the width on desktop) on the bare ground, with no card, border or background.
 - **Wall label:** the catalogue number, the title (Archivo 500), the question in one line (Source Serif), then "Medium" (tools), "Data" (dataSources) and the year as label-grey rows, and the primary action "Read the case study". Placeholder projects carry a visible "Placeholder study — synthetic data" line.
+- **Case-study header:** the plate in 8 columns, the wall label beside it in 4 (the h1 is the label's title; the actions "Read the code", "See it live", "Download the dataset" replace "Read the case study", and on placeholder projects each ends "(placeholder)"). Below 768px the plate comes first, full width, and the label follows. The body does not print the hero chart again.
+- **Without JS:** the plate keeps its box and shows its rows as a ruled table.
 - **Home first viewport:** the display statement (with one italic accent word) top-left at about a third of the width, the plate dominant on the right, the wall label under the plate, and the first row of the checklist visible above the fold.
 - **Motion:** the plate draws itself in once on load (react-bits; about 900ms, ease-out). This is the site's one hero entrance. With reduced motion, the finished plate is shown.
 
 ### Checklist of works
 
-The projects index, on Home and on /projects. It is a single ruled list, never cards: number, title, medium and year per row, divided by hairlines. On Home, hovering or focusing a row swaps the plate and label (200ms crossfade) and marks the row in the accent. On touch, rows are plain links.
+The projects index, on Home and on /projects. It is a single ruled list, never cards: number, title, medium and year per row, divided by hairlines. On Home, hovering or focusing a row swaps the plate and label (200ms crossfade) and marks the row in the accent; at rest the lead row wears the accent, since its plate is the one showing. The list has no visible heading on Home (an sr-only "Works"), so its first row clears the 1440×900 fold; "See all projects" follows the list. On touch, rows are plain links.
 
 ### Break Point traits borrowed
 
-1. **Numbered sections:** used as catalogue numbers (Archivo expanded, tabular) on home sections, projects and case-study sections.
+1. **Numbered sections:** as catalogue numbers (Archivo expanded, tabular): "No. 02" for works, bare "01"–"05" for case-study sections. Home's Writing and Outside-work sections are unnumbered, so a section number is never mistaken for a work.
 2. **Italic accent words:** the One Italic Rule, in Source Serif 4 italic.
 3. **Minimal nav:** text links only, as above.
 

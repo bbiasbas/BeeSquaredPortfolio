@@ -4,8 +4,8 @@ import type { Project } from "@/lib/content/schemas";
 /** One row of the checklist of works: number, title, medium and year, ruled by hairlines. */
 export function ProjectCard({ project, number, as: Heading = "h2" }: { project: Project; number: string; as?: "h2" | "h3" }) {
   return (
-    <li className="relative grid grid-cols-[3rem_1fr] gap-x-6 gap-y-2 border-b border-border py-8 md:grid-cols-[4rem_minmax(0,1fr)_minmax(0,16rem)_4rem]">
-      <span className="text-sm font-medium tabular-nums tracking-[0.02em] text-muted [font-stretch:125%]">{number}</span>
+    <li className="relative grid grid-cols-[4.5rem_1fr] gap-x-6 gap-y-2 border-b border-border py-8 md:grid-cols-[5rem_minmax(0,1fr)_minmax(0,16rem)_4rem]">
+      <span className="whitespace-nowrap text-sm font-medium tabular-nums tracking-[0.02em] text-muted [font-stretch:125%]">No. {number}</span>
       <div>
         <Heading className="text-2xl font-medium leading-tight tracking-tight md:text-4xl">
           {/* The ::after layer makes the whole row clickable; the link's name stays the title. */}

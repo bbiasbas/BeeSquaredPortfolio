@@ -2,18 +2,28 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { siteConfig } from "@/config/site";
 
 export function SiteHeader() {
   const pathname = usePathname();
-  const [open, setOpen] = useState(false);
+  // The menu remembers the page it was opened on, so any route change (nav, wordmark, in-page link) closes it.
+  const [openOn, setOpenOn] = useState<string | null>(null);
+  const open = openOn === pathname;
+  const menuButton = useRef<HTMLButtonElement>(null);
   const isCurrent = (href: string) => (href === "/" ? pathname === "/" : pathname === href || pathname.startsWith(`${href}/`));
 
   return (
-    <header className="mx-auto flex w-full max-w-[1440px] flex-wrap items-center gap-x-6 px-6 py-4">
-      <Link href="/" className="mr-auto py-2 font-medium tracking-tight [font-stretch:112%] hover:text-accent">
+    <header
+      className="mx-auto flex w-full max-w-[1440px] flex-wrap items-center gap-x-6 px-6 py-4"
+      onKeyDown={(e) => {
+        if (e.key !== "Escape" || !open) return;
+        setOpenOn(null);
+        menuButton.current?.focus();
+      }}
+    >
+      <Link href="/" onClick={() => setOpenOn(null)} className="mr-auto py-2 font-medium tracking-tight [font-stretch:112%] hover:text-accent">
         {siteConfig.name}
       </Link>
       {/* Below md the list drops to its own row behind the Menu button. */}
@@ -24,7 +34,7 @@ export function SiteHeader() {
               <Link
                 href={href}
                 aria-current={isCurrent(href) ? "page" : undefined}
-                onClick={() => setOpen(false)}
+                onClick={() => setOpenOn(null)}
                 className="block py-3 hover:text-accent aria-[current=page]:text-accent md:py-2 md:text-sm"
               >
                 {label}
@@ -35,10 +45,11 @@ export function SiteHeader() {
       </nav>
       <ThemeToggle />
       <button
+        ref={menuButton}
         type="button"
         aria-expanded={open}
         aria-controls="site-nav"
-        onClick={() => setOpen(!open)}
+        onClick={() => setOpenOn(open ? null : pathname)}
         className="py-2 text-sm hover:text-accent md:hidden"
       >
         Menu

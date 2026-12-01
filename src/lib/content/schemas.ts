@@ -1,6 +1,8 @@
 import { z } from "zod";
 
 const isoDate = z.iso.date();
+// These land in hrefs, so nothing but http(s): no javascript: or data: links.
+const webUrl = z.url({ protocol: /^https?$/ });
 
 export const ProjectFrontmatter = z.object({
   title: z.string().min(1),
@@ -11,9 +13,9 @@ export const ProjectFrontmatter = z.object({
   tags: z.array(z.string()),
   tools: z.array(z.string()),
   dataSources: z.array(z.string()),
-  repoUrl: z.url(),
-  liveUrl: z.url().optional(),
-  datasetUrl: z.url().optional(),
+  repoUrl: webUrl,
+  liveUrl: webUrl.optional(),
+  datasetUrl: webUrl.optional(),
   heroChart: z.string().min(1),
 });
 export type ProjectFrontmatter = z.infer<typeof ProjectFrontmatter>;

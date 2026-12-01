@@ -29,12 +29,13 @@ export default function AboutPage() {
         </h2>
         <dl className="mt-8 border-t border-border">
           {contacts.map(({ term, label, href }) => (
-            <div key={href} className="grid grid-cols-[6rem_1fr] gap-4 border-b border-border py-3">
+            <div key={href} className="grid grid-cols-[6rem_minmax(0,1fr)] gap-4 border-b border-border py-3">
               <dt className="py-2 text-sm text-muted">{term}</dt>
               <dd>
+                {/* Long addresses wrap instead of pushing the page sideways at 320px. */}
                 <a
                   href={href}
-                  className="inline-block py-2 underline decoration-border underline-offset-4 hover:text-accent hover:decoration-accent"
+                  className="inline-block py-2 wrap-anywhere underline decoration-border underline-offset-4 hover:text-accent hover:decoration-accent"
                 >
                   {label}
                 </a>

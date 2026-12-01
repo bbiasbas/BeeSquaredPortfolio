@@ -7,7 +7,7 @@ import { ProjectCard } from "@/components/project-card";
 import { getProjects, heroChartProps } from "@/lib/content/projects";
 
 const number = "text-sm font-medium tabular-nums tracking-[0.02em] text-muted [font-stretch:125%]";
-const heading = "mt-4 text-3xl font-medium leading-tight tracking-tight [font-stretch:112%] md:text-4xl";
+const heading = "text-3xl font-medium leading-tight tracking-tight [font-stretch:112%] md:text-4xl";
 const link = "inline-block py-2 underline decoration-border underline-offset-4 hover:text-accent hover:decoration-accent";
 const sectionGap = "mt-[clamp(6rem,4rem+6vw,10rem)]";
 
@@ -19,7 +19,7 @@ export default async function Home() {
   const numberOf = (i: number) => String(projects.length - i).padStart(2, "0");
 
   return (
-    <main id="main" className="mx-auto w-full max-w-[1440px] px-6 pb-[clamp(6rem,4rem+6vw,10rem)] pt-16">
+    <main id="main" className="mx-auto w-full max-w-[1440px] px-6 pb-[clamp(6rem,4rem+6vw,10rem)] pt-16 md:pt-12">
       <section className="grid gap-x-6 gap-y-12 md:grid-cols-12">
         <div className="md:col-span-5">
           <h1 className="text-display font-medium [font-stretch:112%] md:text-[length:min(6.5vw,7.5rem)]">
@@ -41,8 +41,8 @@ export default async function Home() {
                     {/* The plate: the project's hero chart. The lead's is the hero entrance. */}
                     {i === 0 ? <FadeContent>{chart}</FadeContent> : chart}
                     {/* The wall label. */}
-                    <div className="mt-8 max-w-md text-sm">
-                      <p className={number}>{numberOf(i)}</p>
+                    <div className="mt-4 max-w-xl text-sm">
+                      <p className={number}>No. {numberOf(i)}</p>
                       <h2 className="mt-2 text-2xl font-medium leading-tight tracking-tight [font-stretch:112%]">
                         {project.title}
                       </h2>
@@ -56,13 +56,13 @@ export default async function Home() {
                           ["Data", project.dataSources.join(", ")],
                           ["Year", project.date.slice(0, 4)],
                         ].map(([term, value]) => (
-                          <div key={term} className="grid grid-cols-[6rem_1fr] gap-4 border-b border-border py-3">
+                          <div key={term} className="grid grid-cols-[6rem_1fr] gap-4 border-b border-border py-2">
                             <dt className="text-muted">{term}</dt>
                             <dd>{value}</dd>
                           </div>
                         ))}
                       </dl>
-                      <Link href={`/projects/${project.slug}`} className={`mt-4 text-base ${link}`}>
+                      <Link href={`/projects/${project.slug}`} className={`mt-2 text-base ${link}`}>
                         Read the case study
                       </Link>
                     </div>
@@ -74,28 +74,23 @@ export default async function Home() {
         )}
       </section>
 
-      <section aria-labelledby="works" className="mt-16 md:mt-24">
-        <div className="flex flex-wrap items-end justify-between gap-x-6">
-          <div>
-            <p className={number}>01</p>
-            <h2 id="works" className={heading}>
-              Works
-            </h2>
-          </div>
-          <Link href="/projects" className={link}>
-            See all projects
-          </Link>
-        </div>
-        <ol data-works className="mt-8 border-t border-border">
+      {/* No visible heading: the first row has to clear the fold under the plate. */}
+      <section aria-labelledby="works" className="mt-16 md:mt-8">
+        <h2 id="works" className="sr-only">
+          Works
+        </h2>
+        <ol data-works className="border-t border-border">
           {works.map((project, i) => (
             <ProjectCard key={project.slug} project={project} number={numberOf(i)} as="h3" />
           ))}
         </ol>
+        <Link href="/projects" className={`mt-4 ${link}`}>
+          See all projects
+        </Link>
       </section>
 
       <div className={`${sectionGap} grid gap-x-6 gap-y-16 md:grid-cols-2`}>
         <section aria-labelledby="writing">
-          <p className={number}>02</p>
           <h2 id="writing" className={heading}>
             Writing on <em className="font-serif font-normal [font-stretch:100%]">Substack</em>
           </h2>
@@ -107,7 +102,6 @@ export default async function Home() {
           </Link>
         </section>
         <section aria-labelledby="interests">
-          <p className={number}>03</p>
           <h2 id="interests" className={heading}>
             Outside work
           </h2>

@@ -21,6 +21,10 @@ export function PlateSwap({ layers }: { layers: ReactNode[] }) {
     // Hover wins over a lingering keyboard focus, so only one layer ever shows.
     `${rule(" a:focus-visible", `:not(:has(${hovered}))`)}${shown}`,
     `@media (hover:hover){main:has(${hovered}) [data-plates]>*${hidden}${rule(":hover")}${shown}}`,
+    // At rest the lead row is the selected one (its plate is showing), so it wears the accent until another row takes over.
+    "[data-works]>li:first-child a{color:var(--color-accent)}",
+    "main:has([data-works] a:focus-visible) [data-works]>li:first-child a:not(:focus-visible){color:inherit}",
+    `@media (hover:hover){main:has(${hovered}) [data-works]>li:first-child:not(:hover) a{color:inherit}}`,
   ].join("\n");
 
   return (

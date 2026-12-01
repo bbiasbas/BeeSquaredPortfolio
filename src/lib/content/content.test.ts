@@ -4,6 +4,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { getHotSauces, getSportsGallery } from "./interests";
 import { getProject, getProjects, heroChartProps } from "./projects";
+import { ProjectFrontmatter } from "./schemas";
 
 const fx = path.join(__dirname, "__fixtures__");
 
@@ -26,6 +27,13 @@ describe("projects", () => {
 
   it("getProject returns null for unknown slug", async () => {
     expect(await getProject("nope")).toBeNull();
+  });
+
+  it("project links must be http(s)", () => {
+    const base = { title: "T", slug: "t", summary: "S", date: "2026-01-01", status: "complete", tags: [], tools: [], dataSources: [], heroChart: "a.json" };
+    expect(ProjectFrontmatter.safeParse({ ...base, repoUrl: "https://github.com/x/y" }).success).toBe(true);
+    expect(ProjectFrontmatter.safeParse({ ...base, repoUrl: "javascript:alert(1)" }).success).toBe(false);
+    expect(ProjectFrontmatter.safeParse({ ...base, repoUrl: "https://x.y", datasetUrl: "data:text/csv,a" }).success).toBe(false);
   });
 
   it("heroChartProps reads the body's Chart tag for heroChart", () => {

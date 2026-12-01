@@ -16,7 +16,7 @@ export default function HotSaucePage() {
         {sauces.length} sauces tried, best rated first. Heat and rating are both out of 10.
       </p>
       <div className="mt-12">
-        <ScatterChart data={sauces} x="heat" y="rating" label="name" xLabel="Heat (1–10)" yLabel="Rating (1–10)" title="Heat vs rating" />
+        <ScatterChart data={sauces} x="heat" y="rating" label="name" xLabel="Heat (1–10)" yLabel="Rating (1–10)" title="Heat vs rating" domain={[0, 10]} />
       </div>
       <ol className="mt-16 border-t border-border md:mt-24">
         {sauces.map((s) => (
@@ -29,7 +29,7 @@ export default function HotSaucePage() {
               </p>
               {s.notes ? <p className="mt-2 max-w-[60ch] font-serif leading-[1.6]">{s.notes}</p> : null}
             </div>
-            <p className="font-mono text-sm md:text-right">
+            <p className="font-sans text-sm tabular-nums md:text-right">
               Rating {s.rating}/10 · Heat {s.heat}/10
               <br />
               <span className="text-muted">Tried {s.tried}</span>

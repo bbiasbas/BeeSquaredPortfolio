@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
+import type { ComponentProps } from "react";
 import { notFound } from "next/navigation";
 import { MDXRemote } from "next-mdx-remote/rsc";
 import { Comments } from "@/components/comments";
-import { mdxComponents } from "@/components/mdx-components";
-import { getProject, getProjects } from "@/lib/content/projects";
+import { Chart, mdxComponents } from "@/components/mdx-components";
+import { getProject, getProjects, heroChartProps } from "@/lib/content/projects";
 
 export const dynamicParams = false;
 
@@ -24,6 +25,10 @@ export default async function ProjectPage({ params }: PageProps<"/projects/[slug
   const project = projects[index];
   // Numbered oldest first, matching the projects index.
   const number = String(projects.length - index).padStart(2, "0");
+  const placeholder = project.tags.includes("placeholder");
+  const plate = heroChartProps(project);
+  // The hero chart hangs in the header as the plate, so the body does not print it again.
+  const body = project.body.replace(/<Chart\s[^>]*?\/>/g, (tag) => (tag.includes(`data="${project.heroChart}"`) ? "" : tag));
 
   const links = [
     { href: project.repoUrl, label: "Read the code" },
@@ -34,35 +39,40 @@ export default async function ProjectPage({ params }: PageProps<"/projects/[slug
   return (
     <main id="main" className="mx-auto w-full max-w-[1440px] px-6 pb-[clamp(6rem,4rem+6vw,10rem)] pt-16">
       <header className="grid gap-x-6 gap-y-10 md:grid-cols-12">
-        <div className="md:col-span-8">
-          <p className="text-sm font-medium tabular-nums tracking-[0.02em] text-muted [font-stretch:125%]">{number}</p>
-          <h1 className="mt-4 text-display font-medium [font-stretch:112%]">{project.title}</h1>
-          <p className="mt-8 max-w-[60ch] font-serif text-xl leading-[1.5]">{project.summary}</p>
-        </div>
+        {/* The plate. */}
+        {plate && (
+          <div className="md:col-span-8">
+            <Chart {...(plate as ComponentProps<typeof Chart>)} />
+          </div>
+        )}
         {/* The wall label. */}
         <div className="self-end text-sm md:col-span-4">
-          {project.tags.includes("placeholder") && <p className="text-muted">Placeholder study — synthetic data</p>}
+          <p className="font-medium tabular-nums tracking-[0.02em] text-muted [font-stretch:125%]">No. {number}</p>
+          <h1 className="mt-2 text-3xl font-medium leading-tight tracking-tight [font-stretch:112%] md:text-4xl">{project.title}</h1>
+          <p className="mt-4 font-serif text-lg leading-[1.6]">{project.summary}</p>
+          {placeholder && <p className="mt-2 text-muted">Placeholder study — synthetic data</p>}
           <dl className="mt-4 border-t border-border">
             {[
               ["Medium", project.tools.join(", ")],
               ["Data", project.dataSources.join(", ")],
               ["Year", project.date.slice(0, 4)],
             ].map(([term, value]) => (
-              <div key={term} className="grid grid-cols-[6rem_1fr] gap-4 border-b border-border py-3">
+              <div key={term} className="grid grid-cols-[6rem_1fr] gap-4 border-b border-border py-2">
                 <dt className="text-muted">{term}</dt>
                 <dd>{value}</dd>
               </div>
             ))}
           </dl>
-          <ul className="mt-6 flex flex-wrap gap-x-6 gap-y-2">
+          <ul className="mt-4 flex flex-wrap gap-x-6">
             {links.map(({ href, label }) => (
               <li key={href}>
                 <a
                   href={href}
                   rel="noopener noreferrer"
-                  className="underline decoration-border underline-offset-4 hover:text-accent hover:decoration-accent"
+                  className="inline-block py-2 underline decoration-border underline-offset-4 hover:text-accent hover:decoration-accent"
                 >
-                  {label}
+                  {/* Placeholder studies point at example.com, so the link says so (ruling R18). */}
+                  {placeholder ? `${label} (placeholder)` : label}
                 </a>
               </li>
             ))}
@@ -72,7 +82,7 @@ export default async function ProjectPage({ params }: PageProps<"/projects/[slug
 
       {/* Section labels hang in the left column from md up; everything else takes the reading column. */}
       <article className="mt-[clamp(6rem,4rem+6vw,10rem)] grid gap-y-6 [counter-reset:section] md:grid-cols-[12rem_minmax(0,70ch)] md:gap-x-12 md:[&>*]:col-start-2 [&>h2:not(:first-child)]:mt-16 md:[&>h2]:col-start-1 md:[&>h2:not(:first-child)+*]:mt-16">
-        <MDXRemote source={project.body} components={mdxComponents} />
+        <MDXRemote source={body} components={mdxComponents} />
       </article>
 
       <div className="mt-[clamp(6rem,4rem+6vw,10rem)] max-w-[70ch] md:ml-[calc(12rem+3rem)]">

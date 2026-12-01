@@ -10,6 +10,6 @@ import type { ReactNode } from "react";
  * prefers-reduced-motion.
  */
 export function FadeContent({ children }: { children: ReactNode }) {
-  // On the svg, not the wrapper: Recharts inserts its svg at hydration, and a CSS animation starts on insertion.
-  return <div className="motion-safe:[&_svg]:animate-develop">{children}</div>;
+  // On the chart's svg, not the wrapper: Recharts inserts it at hydration, and a CSS animation starts on insertion.
+  return <div className="motion-safe:[&_.recharts-surface]:animate-develop">{children}</div>;
 }
