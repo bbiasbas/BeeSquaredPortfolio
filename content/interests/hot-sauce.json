@@ -1,0 +1,8 @@
+[
+  { "name": "Placeholder Red", "maker": "Example Sauce Co", "pepper": "Cayenne", "heat": 4, "rating": 7.5, "scoville": 12000, "tried": "2026-01-14", "notes": "Placeholder tasting note." },
+  { "name": "Placeholder Green", "maker": "Example Sauce Co", "pepper": "Jalapeno", "heat": 3, "rating": 8, "scoville": 5000, "tried": "2026-02-02" },
+  { "name": "Placeholder Smoke", "maker": "Sample Peppers", "pepper": "Chipotle", "heat": 5, "rating": 8.5, "tried": "2026-02-20", "notes": "Placeholder tasting note." },
+  { "name": "Placeholder Fire", "maker": "Sample Peppers", "pepper": "Habanero", "heat": 8, "rating": 6.5, "scoville": 150000, "tried": "2026-03-08" },
+  { "name": "Placeholder Mango", "maker": "Test Kitchen", "pepper": "Scotch Bonnet", "heat": 7, "rating": 9, "tried": "2026-04-01", "notes": "Placeholder tasting note." },
+  { "name": "Placeholder Reaper", "maker": "Test Kitchen", "pepper": "Carolina Reaper", "heat": 10, "rating": 5, "scoville": 1600000, "tried": "2026-04-19" }
+]
