@@ -8,5 +8,6 @@ export default defineConfig({
     url: "http://localhost:3000",
     reuseExistingServer: !process.env.CI,
     timeout: 180_000,
+    env: { ...(process.env as Record<string, string>), NEXT_PUBLIC_R2_BASE_URL: "https://media.bee-squared.org" },
   },
 });
