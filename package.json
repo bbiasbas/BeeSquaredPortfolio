@@ -16,6 +16,7 @@
     "@visx/group": "^4.0.0",
     "@visx/scale": "^4.0.0",
     "@visx/shape": "^4.0.0",
+    "fast-xml-parser": "^5.12.1",
     "gray-matter": "^4.0.3",
     "next": "16.4.6",
     "next-mdx-remote": "^6.0.0",
