@@ -7,7 +7,8 @@ export function ProjectCard({ project, number, as: Heading = "h2" }: { project: 
     <li className="relative grid grid-cols-[4.5rem_1fr] gap-x-6 gap-y-2 border-b border-border py-8 md:grid-cols-[5rem_minmax(0,1fr)_minmax(0,16rem)_4rem]">
       <span className="whitespace-nowrap text-sm font-medium tabular-nums tracking-[0.02em] text-muted [font-stretch:125%]">No. {number}</span>
       <div>
-        <Heading className="text-2xl font-medium leading-tight tracking-tight md:text-4xl">
+        {/* Sized by level: as an h3 (Home, under h2s at heading scale) it steps down one size. */}
+        <Heading className={`text-2xl font-medium leading-tight tracking-tight ${Heading === "h3" ? "md:text-3xl" : "md:text-4xl"}`}>
           {/* The ::after layer makes the whole row clickable; the link's name stays the title. */}
           <Link
             href={`/projects/${project.slug}`}

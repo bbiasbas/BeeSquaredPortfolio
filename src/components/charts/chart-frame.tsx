@@ -24,10 +24,17 @@ type FrameProps = { title: string; data: Record<string, unknown>[]; columns: str
 export function ChartFrame({ title, data, columns, children }: FrameProps) {
   return (
     <figure className="m-0">
-      <div role="img" aria-label={title} className="h-80 w-full">
-        {/* Without JS Recharts draws nothing, so the plate shows its rows instead. */}
+      {/* The plate's box. The chart fills it; without JS the rows fill it instead. */}
+      <div className="relative h-80 w-full">
+        <div role="img" aria-label={title} className="absolute inset-0">
+          {/* initialDimension keeps Recharts quiet where layout is unmeasured (jsdom, first paint) */}
+          <ResponsiveContainer width="100%" height="100%" initialDimension={{ width: 640, height: 320 }}>
+            {children}
+          </ResponsiveContainer>
+        </div>
+        {/* Outside role="img", whose children are presentational, so screen readers get the rows too. */}
         <noscript>
-          <table className="w-full font-mono text-xs tabular-nums">
+          <table className="relative w-full font-mono text-xs tabular-nums">
             <thead>
               <tr className="border-b border-border text-left text-muted">
                 {columns.map((c) => (
@@ -50,10 +57,6 @@ export function ChartFrame({ title, data, columns, children }: FrameProps) {
             </tbody>
           </table>
         </noscript>
-        {/* initialDimension keeps Recharts quiet where layout is unmeasured (jsdom, first paint) */}
-        <ResponsiveContainer width="100%" height="100%" initialDimension={{ width: 640, height: 320 }}>
-          {children}
-        </ResponsiveContainer>
       </div>
       <figcaption className="mt-2 text-sm text-muted">{title}</figcaption>
     </figure>

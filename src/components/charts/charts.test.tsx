@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { render, screen } from "@testing-library/react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { BarChart, LineChart, ScatterChart } from "./index";
 
@@ -23,6 +24,16 @@ describe("charts", () => {
     expect(container.querySelector("figure")).toBeInTheDocument();
     expect(container.querySelector("figcaption")).toHaveTextContent(title);
     expect(screen.getByRole("img", { name: title })).toBeInTheDocument();
+  });
+
+  it("no-JS fallback table sits outside the role=img plate", () => {
+    // Server markup, parsed with scripting off (DOMParser), is what a no-JS visitor gets.
+    const html = renderToStaticMarkup(<BarChart data={data} x="a" y={["b", "c"]} title="Bar title" />);
+    const doc = new DOMParser().parseFromString(html, "text/html");
+    const img = doc.querySelector('[role="img"]');
+    expect(img?.getAttribute("aria-label")).toBe("Bar title");
+    expect(doc.querySelectorAll("table tbody tr")).toHaveLength(2);
+    expect(img?.querySelector("table")).toBeNull();
   });
 
   it("no hex colours in chart source", () => {

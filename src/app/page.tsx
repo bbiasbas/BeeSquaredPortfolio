@@ -43,7 +43,7 @@ export default async function Home() {
                     {/* The wall label. */}
                     <div className="mt-4 max-w-xl text-sm">
                       <p className={number}>No. {numberOf(i)}</p>
-                      <h2 className="mt-2 text-2xl font-medium leading-tight tracking-tight [font-stretch:112%]">
+                      <h2 className={`mt-2 ${heading}`}>
                         {project.title}
                       </h2>
                       <p className="mt-3 font-serif text-lg leading-[1.6]">{project.summary}</p>
