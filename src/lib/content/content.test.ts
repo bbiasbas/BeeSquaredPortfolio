@@ -25,6 +25,14 @@ describe("projects", () => {
     await expect(getProjects(path.join(fx, "projects"))).rejects.toThrow(/no-title\.mdx: title/);
   });
 
+  it("slug must match the file name, which also rules out duplicates", async () => {
+    await expect(getProjects(path.join(fx, "projects-slug"))).rejects.toThrow(/^wrong-name\.mdx: slug "placeholder-one"/);
+  });
+
+  it("YAML syntax error names the file", async () => {
+    await expect(getProjects(path.join(fx, "projects-yaml"))).rejects.toThrow(/^bad-yaml\.mdx: /);
+  });
+
   it("getProject returns null for unknown slug", async () => {
     expect(await getProject("nope")).toBeNull();
   });
@@ -50,6 +58,10 @@ describe("interests", () => {
 
   it("gallery photo requires non-empty alt", () => {
     expect(() => getSportsGallery(path.join(fx, "interests"))).toThrow(/sports-gallery\.json: 0\.alt/);
+  });
+
+  it("JSON syntax error names the file", () => {
+    expect(() => getHotSauces(path.join(fx, "interests-json"))).toThrow(/^hot-sauce\.json: /);
   });
 
   it("real content loads sorted", () => {

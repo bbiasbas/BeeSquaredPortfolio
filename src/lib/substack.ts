@@ -66,7 +66,8 @@ export function parseFeed(xml: string): SubstackPost[] {
 /** Latest posts, or [] if the feed is down, empty or malformed: the page must never fail on it. */
 export async function getSubstackPosts(limit = 6): Promise<SubstackPost[]> {
   try {
-    const res = await fetch(FEED_URL, { next: { revalidate: 3600 } });
+    // A feed that accepts the connection and then hangs must not stall the static build (Next gives a page 60s).
+    const res = await fetch(FEED_URL, { next: { revalidate: 3600 }, signal: AbortSignal.timeout(5000) });
     if (!res.ok) return [];
     return parseFeed(await res.text()).slice(0, limit);
   } catch {

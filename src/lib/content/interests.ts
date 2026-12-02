@@ -6,7 +6,12 @@ import { GalleryPhoto, HotSauce, parseOrThrow } from "./schemas";
 const defaultDir = () => path.join(process.cwd(), "content/interests");
 
 function load<T>(schema: z.ZodType<T>, file: string, dir: string): T[] {
-  const raw = JSON.parse(readFileSync(path.join(dir, file), "utf8"));
+  let raw: unknown;
+  try {
+    raw = JSON.parse(readFileSync(path.join(dir, file), "utf8"));
+  } catch (e) {
+    throw new Error(`${file}: ${(e as Error).message}`);
+  }
   return parseOrThrow(z.array(schema), raw, file);
 }
 

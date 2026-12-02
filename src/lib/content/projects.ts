@@ -8,8 +8,19 @@ export async function getProjects(dir = path.join(process.cwd(), "content/projec
   const files = (await readdir(/*turbopackIgnore: true*/ dir)).filter((f) => f.endsWith(".mdx"));
   const projects = await Promise.all(
     files.map(async (file) => {
-      const { data, content } = matter(await readFile(path.join(/*turbopackIgnore: true*/ dir, file), "utf8"));
-      return { ...parseOrThrow(ProjectFrontmatter, data, file), body: content };
+      const source = await readFile(path.join(/*turbopackIgnore: true*/ dir, file), "utf8");
+      let parsed;
+      try {
+        parsed = matter(source);
+      } catch (e) {
+        throw new Error(`${file}: ${(e as Error).message}`);
+      }
+      const project = { ...parseOrThrow(ProjectFrontmatter, parsed.data, file), body: parsed.content };
+      // File names are unique, so this also rules out two projects sharing a slug.
+      if (project.slug !== path.basename(file, ".mdx")) {
+        throw new Error(`${file}: slug "${project.slug}" must match the file name`);
+      }
+      return project;
     }),
   );
   return projects

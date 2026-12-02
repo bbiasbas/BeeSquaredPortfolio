@@ -5,7 +5,12 @@ import { getSubstackPosts, parseFeed } from "./substack";
 
 const fixture = (name: string) => readFileSync(new URL(`./__fixtures__/${name}`, import.meta.url), "utf8");
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+
+const html = "<!doctype html><html><head><title>Oops</title></head><body><p>Not a feed</p></body></html>";
 
 describe("parseFeed", () => {
   it("returns two posts newest first with cover and excerpt", () => {
@@ -28,6 +33,10 @@ describe("parseFeed", () => {
     expect(parseFeed(item("not a url"))[0].coverImage).toBeNull();
   });
 
+  it("returns [] for an HTML page", () => {
+    expect(parseFeed(html)).toEqual([]);
+  });
+
   it("returns [] for empty channel", () => {
     expect(parseFeed(fixture("feed-empty.xml"))).toEqual([]);
   });
@@ -43,4 +52,20 @@ describe("getSubstackPosts", () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("nope", { status: 500 })));
     expect(await getSubstackPosts()).toEqual([]);
   });
+
+  it("returns [] on a 200 that is not RSS", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(html, { status: 200 })));
+    expect(await getSubstackPosts()).toEqual([]);
+  });
+
+  it("returns [] when the feed hangs, via a 5s abort", async () => {
+    const timeout = AbortSignal.timeout.bind(AbortSignal);
+    const spy = vi.spyOn(AbortSignal, "timeout").mockImplementation(() => timeout(10));
+    // Like a host that accepts the connection and never answers: settles only when aborted.
+    const hang = (_url: string, init?: RequestInit) =>
+      new Promise<Response>((_resolve, reject) => init?.signal?.addEventListener("abort", () => reject(init.signal?.reason)));
+    vi.stubGlobal("fetch", vi.fn(hang));
+    expect(await getSubstackPosts()).toEqual([]);
+    expect(spy).toHaveBeenCalledWith(5000);
+  }, 1000);
 });

@@ -46,10 +46,10 @@ export function ScatterChart({ data, x, y, label, xLabel, yLabel, title, domain 
   };
   return (
     <ChartFrame title={title} data={data} columns={label ? [label, x, y] : [x, y]}>
-      <RScatterChart margin={{ top: 16, right: 24, bottom: 5, left: 5 }}>
+      <RScatterChart margin={{ top: 16, right: 24, bottom: 5, left: 5 }} accessibilityLayer={false}>
         <CartesianGrid stroke={chartTheme.grid} />
-        <XAxis type="number" dataKey={x} name={xLabel} {...scale} tick={tick} stroke={chartTheme.axis} label={{ value: xLabel, position: "insideBottom", offset: -4, fill: chartTheme.axis, fontSize: 12 }} />
-        <YAxis type="number" dataKey={y} name={yLabel} {...scale} tick={tick} stroke={chartTheme.axis} label={{ value: yLabel, angle: -90, position: "insideLeft", fill: chartTheme.axis, fontSize: 12 }} />
+        <XAxis type="number" dataKey={x} name={xLabel} {...scale} tick={tick} stroke={chartTheme.axis} label={{ value: xLabel, position: "insideBottom", offset: -4, fill: chartTheme.axis, fontSize: 12, fontFamily: tick.fontFamily }} />
+        <YAxis type="number" dataKey={y} name={yLabel} {...scale} tick={tick} stroke={chartTheme.axis} label={{ value: yLabel, angle: -90, position: "insideLeft", fill: chartTheme.axis, fontSize: 12, fontFamily: tick.fontFamily }} />
         <Tooltip
           {...tooltipStyle}
           cursor={{ strokeDasharray: "3 3", stroke: chartTheme.grid }}

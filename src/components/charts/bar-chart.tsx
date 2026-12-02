@@ -14,7 +14,7 @@ export type CartesianProps = {
 export function BarChart({ data, x, y, title }: CartesianProps) {
   return (
     <ChartFrame title={title} data={data} columns={[x, ...toKeys(y)]}>
-      <RBarChart data={data}>
+      <RBarChart data={data} accessibilityLayer={false}>
         <CartesianGrid stroke={chartTheme.grid} vertical={false} />
         <XAxis dataKey={x} tick={tick} stroke={chartTheme.axis} />
         <YAxis tick={tick} stroke={chartTheme.axis} />
