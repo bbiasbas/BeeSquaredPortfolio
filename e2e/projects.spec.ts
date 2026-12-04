@@ -54,6 +54,27 @@ test.describe("project ring", () => {
     await expect(page.getByRole("link", { name: /Placeholder Project One/ }).first()).toBeVisible();
     await expect(page.getByRole("link", { name: /Placeholder Project Two/ }).first()).toBeVisible();
   });
+
+  test("a card reached by Tab opens on Enter, and Escape puts focus back on it", async ({ page }) => {
+    await page.goto("/projects");
+    const ring = page.locator("[data-project-ring]");
+    await expect(ring.getByRole("button", { name: "Placeholder Project One" })).toBeVisible();
+    const focusedCard = ring.locator("button:focus");
+    let name: string | null = null;
+    for (let i = 0; i < 40 && !name; i++) {
+      await page.keyboard.press("Tab");
+      if ((await focusedCard.count()) > 0) name = await focusedCard.getAttribute("aria-label");
+    }
+    expect(name).toMatch(/^Placeholder Project (One|Two)$/);
+    const card = ring.getByRole("button", { name: name! });
+    await expect(card).toBeFocused();
+    await page.keyboard.press("Enter");
+    const dialog = page.getByRole("dialog", { name: name! });
+    await expect(dialog).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
+    await expect(card).toBeFocused();
+  });
 });
 
 test.describe("without JavaScript", () => {
