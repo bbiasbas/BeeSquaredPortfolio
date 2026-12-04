@@ -126,6 +126,8 @@ Strategy: Restrained. Tinted neutrals plus one spot colour; all other chroma bel
 
 **The Ink Text Rule.** Chart text (values, ticks, legends) wears `fg` or `muted` ink, never a series colour.
 
+**The Ring Exception.** Inside the project ring, a project's own colour tints its chart series and the modal's backdrop glow. An agreed exception to the Plate Rule and to "never cards" / "no gradients", agreed with the owner 2026-12-03. Buttons and edges stay neutral.
+
 ## Typography
 
 Three families, all loaded through `next/font/google` in `src/app/layout.tsx`:
@@ -188,6 +190,10 @@ This is the hero centerpiece of Home and the header of each case study.
 ### Checklist of works
 
 The projects index, on Home and on /projects. It is a single ruled list, never cards: number, title, medium and year per row, divided by hairlines. On Home, hovering or focusing a row swaps the plate and label (200ms crossfade) and marks the row in the accent; at rest the lead row wears the accent, since its plate is the one showing. The list has no visible heading on Home (an sr-only "Works"), so its first row clears the 1440×900 fold; "See all projects" follows the list. On touch, rows are plain links.
+
+### Project ring
+
+A 3D carousel of project cards on /projects, above the checklist. Each card is a mini hero chart in the project's colour, "No. NN" and the title, with a hairline edge, no shadow and no rounding. Clicking a card morphs it into a modal preview: the full chart, the overview, the placeholder note and "View the full project". The backdrop glows in the project's colour. The ring pauses on hover, on keyboard focus and while the modal is open. With reduced motion there is no autoplay and the modal only fades. Without JS the ring is hidden and the checklist is the page.
 
 ### Break Point traits borrowed
 

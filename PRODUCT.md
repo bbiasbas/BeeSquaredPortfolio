@@ -39,6 +39,7 @@ The site is the owner's own analytical work shown in full: each case study runs 
 
 - Name: bee-squared (bee-squared.org; Substack "bsquaredanalysis"). The name carries no theme: no bees, honeycomb or hexagons.
 - Direction pinned by the owner: editorial; technical/data accents only inside data visuals.
+- Each project has its own colour pair (light and dark), used only in the /projects ring: its chart series and the modal glow.
 - References (craft bar, not a world to copy): breakpoint-club.com, apple.com, gucci.com.
 
 ## Evidence on Hand
