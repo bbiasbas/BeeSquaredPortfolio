@@ -76,6 +76,7 @@ export function ProjectRing({ projects, minCards = 6 }: { projects: RingProject[
   const suppressClickRef = useRef(false);
   const runningRef = useRef(running);
   const cardRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  const restoringFocusRef = useRef(false); // focus put back by the modal: no turn, no pause
   const lastInput = useLastInput();
   const rotationRef = useRef(0);
   const rotation = useMotionValue(0);
@@ -176,10 +177,10 @@ export function ProjectRing({ projects, minCards = 6 }: { projects: RingProject[
   };
 
   // Keyboard focus turns its card to the front (shortest way) and holds it there (Review Focus 2).
-  // Focus from a pointer, or put back after a mouse-closed modal, doesn't pause the ring, and ends
-  // a hold left by earlier keyboard focus.
+  // Focus from a pointer, or put back by the modal on close (however it closed), doesn't turn or
+  // pause the ring, and ends a hold left by earlier keyboard focus.
   const onFocus = (e: FocusEvent<HTMLDivElement>) => {
-    if (lastInput.current !== "keyboard") return setFocused(false);
+    if (restoringFocusRef.current || lastInput.current !== "keyboard") return setFocused(false);
     const index = Number((e.target as HTMLElement).dataset.index);
     if (Number.isNaN(index)) return;
     holdIfRunning();
@@ -195,7 +196,12 @@ export function ProjectRing({ projects, minCards = 6 }: { projects: RingProject[
   const closeModal = () => {
     const el = open?.el;
     flushSync(() => setOpen(null));
-    el?.focus({ preventScroll: true });
+    restoringFocusRef.current = true;
+    try {
+      el?.focus({ preventScroll: true });
+    } finally {
+      restoringFocusRef.current = false;
+    }
   };
 
   if (projects.length === 0) return null;

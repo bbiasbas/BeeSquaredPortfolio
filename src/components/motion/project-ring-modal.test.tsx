@@ -147,6 +147,83 @@ describe("ProjectRingModal", () => {
     await waitFor(() => expect(onClose2).toHaveBeenCalledTimes(1));
   });
 
+  it("brings Tab back into the panel when focus has left it (body or the panel itself)", () => {
+    const { el } = origin();
+    render(<ProjectRingModal project={one} originEl={el} onClose={() => {}} />);
+    const dialog = screen.getByRole("dialog");
+    const close = screen.getByRole("button", { name: "Close" });
+    const link = screen.getByRole("link", { name: "View the full project" });
+    expect(dialog).toHaveAttribute("tabindex", "-1");
+
+    act(() => close.blur());
+    expect(document.body).toHaveFocus();
+    fireEvent.keyDown(document.body, { key: "Tab" });
+    expect(close).toHaveFocus();
+
+    act(() => close.blur());
+    fireEvent.keyDown(document.body, { key: "Tab", shiftKey: true });
+    expect(link).toHaveFocus();
+
+    act(() => dialog.focus()); // where a click on plain text in the panel leaves focus
+    fireEvent.keyDown(dialog, { key: "Tab" });
+    expect(close).toHaveFocus();
+  });
+
+  it("leaves Tab alone between the first and last focusable", () => {
+    const { el } = origin();
+    render(<ProjectRingModal project={one} originEl={el} onClose={() => {}} />);
+    const close = screen.getByRole("button", { name: "Close" });
+    expect(fireEvent.keyDown(close, { key: "Tab" })).toBe(true); // not prevented: the browser moves on
+  });
+
+  it("calls onClose once for Escape twice, and for Escape then a backdrop click", async () => {
+    const { el } = origin();
+    const onClose = vi.fn();
+    const { unmount } = render(<ProjectRingModal project={one} originEl={el} onClose={onClose} />);
+    fireEvent.keyDown(document, { key: "Escape" });
+    fireEvent.keyDown(document, { key: "Escape" });
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+    await new Promise((r) => setTimeout(r, 50));
+    expect(onClose).toHaveBeenCalledTimes(1);
+    unmount();
+
+    const onClose2 = vi.fn();
+    render(<ProjectRingModal project={one} originEl={el} onClose={onClose2} />);
+    fireEvent.keyDown(document, { key: "Escape" });
+    fireEvent.click(backdrop());
+    await waitFor(() => expect(onClose2).toHaveBeenCalled());
+    await new Promise((r) => setTimeout(r, 50));
+    expect(onClose2).toHaveBeenCalledTimes(1);
+  });
+
+  it("only fades under reduced motion: no transform on the panel", async () => {
+    mockMedia(["(prefers-reduced-motion: reduce)"]);
+    const { el } = origin();
+    const proto = vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue(rect(80, 40, 768, 600));
+    const onClose = vi.fn();
+    render(<ProjectRingModal project={one} originEl={el} onClose={onClose} />);
+    const panel = screen.getByRole("dialog");
+    expect(panel.style.transform).toBe("");
+    expect(panel.style.opacity).toBe("0");
+    await waitFor(() => expect(panel.style.opacity).toBe("1"));
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(panel.style.transform).toBe("");
+    await waitFor(() => expect(onClose).toHaveBeenCalledTimes(1));
+    expect(panel.style.transform).toBe("");
+    proto.mockRestore();
+  });
+
+  it("locks scroll before measuring for the morph", () => {
+    const { el } = origin();
+    const seen: string[] = [];
+    el.getBoundingClientRect = () => {
+      seen.push(document.body.style.overflow);
+      return rect(100, 200, 260, 320);
+    };
+    render(<ProjectRingModal project={one} originEl={el} onClose={() => {}} />);
+    expect(seen[0]).toBe("hidden");
+  });
+
   it("closes on the Close button", async () => {
     const { el } = origin();
     const onClose = vi.fn();
@@ -216,6 +293,27 @@ describe("ProjectRing with the modal", () => {
     expect(card.style.visibility).toBe("");
     expect(document.body.style.overflow).toBe("");
     expect(ring(container)).not.toHaveAttribute("data-open-slug");
+  });
+
+  it("resumes after a mouse open closed with Escape: focus goes back without turning or pausing", async () => {
+    mockMedia(["(prefers-reduced-motion: reduce)"]); // any turn would be instant, so a missing one shows
+    const six = [1, 2, 3, 4, 5, 6].map((n) => project(n, `Project ${n}`));
+    const { container } = render(<ProjectRing projects={six} />);
+    const cards = container.querySelectorAll("button");
+    const side = cards[1]; // 60° round: clickable, not at the front
+    const opacityBefore = side.style.opacity;
+    expect(opacityBefore).not.toBe("1");
+    fireEvent.pointerDown(side, { button: 0, pointerId: 1, clientX: 10 });
+    fireEvent.pointerUp(side, { button: 0, pointerId: 1, clientX: 10 });
+    fireEvent.click(side, { detail: 1 });
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+
+    fireEvent.keyDown(document, { key: "Escape" });
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    expect(side).toHaveFocus();
+    expect(ring(container)).toHaveAttribute("data-paused", "false");
+    expect(side.style.opacity).toBe(opacityBefore); // not turned to the front
+    expect(cards[0].style.opacity).toBe("1");
   });
 
   it("hides a repeated origin card while open", async () => {

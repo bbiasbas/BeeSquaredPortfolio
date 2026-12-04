@@ -3,7 +3,7 @@
 import { animate } from "motion/react";
 import Link from "next/link";
 import { useEffect, useEffectEvent, useId, useLayoutEffect, useRef } from "react";
-import type { CSSProperties, KeyboardEvent } from "react";
+import type { CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import { ChartView } from "@/components/charts/chart-view";
 import type { RingProject } from "@/lib/content/ring";
@@ -52,6 +52,10 @@ export function ProjectRingModal({
     const content = contentRef.current!;
     const backdrop = backdropRef.current!;
     closeRef.current?.focus({ preventScroll: true });
+    // Lock scroll before measuring: removing a classic scrollbar moves the panel.
+    const overflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const unlock = () => (document.body.style.overflow = overflow);
 
     const origin = originEl.getBoundingClientRect();
     const final = panel.getBoundingClientRect();
@@ -63,6 +67,7 @@ export function ProjectRingModal({
       return () => {
         a.stop();
         b.stop();
+        unlock();
       };
     }
     restRef.current = final;
@@ -83,6 +88,7 @@ export function ProjectRingModal({
       panel.style.transform = "";
       content.style.opacity = "";
       backdrop.style.opacity = "";
+      unlock();
     };
     // Runs once per opening: the origin is fixed for the modal's life.
   }, [originEl]);
@@ -109,37 +115,27 @@ export function ProjectRingModal({
     animate(backdrop, { opacity: 0 }, { duration: MOVE, ease: [0.32, 0.72, 0, 1] });
     animate(panel, { x: to.x, y: to.y, scaleX: to.scaleX, scaleY: to.scaleY }, SPRING).then(done);
   };
-  const onEscape = useEffectEvent(close);
-
-  useEffect(() => {
-    const onKey = (e: globalThis.KeyboardEvent) => {
-      if (e.key === "Escape") onEscape();
-    };
-    document.addEventListener("keydown", onKey);
-    const previous = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.removeEventListener("keydown", onKey);
-      document.body.style.overflow = previous;
-    };
-  }, []);
-
-  // Keep Tab inside the panel.
-  const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
-    if (e.key !== "Tab") return;
+  // Keep Tab inside the panel. On document, not the panel: a click on plain text can leave focus
+  // on the panel (tabIndex -1) or on <body>, and the next Tab must still come back in.
+  const trapTab = (e: globalThis.KeyboardEvent) => {
     const items = Array.from(panelRef.current?.querySelectorAll<HTMLElement>(FOCUSABLE) ?? []);
     if (items.length === 0) return;
-    const first = items[0];
-    const last = items[items.length - 1];
-    const active = document.activeElement;
-    if (e.shiftKey && (active === first || !panelRef.current?.contains(active))) {
-      e.preventDefault();
-      last.focus();
-    } else if (!e.shiftKey && (active === last || !panelRef.current?.contains(active))) {
-      e.preventDefault();
-      first.focus();
-    }
+    const at = items.indexOf(document.activeElement as HTMLElement);
+    const next = e.shiftKey ? (at <= 0 ? items.length - 1 : null) : at === -1 || at === items.length - 1 ? 0 : null;
+    if (next === null) return;
+    e.preventDefault();
+    items[next].focus();
   };
+  const onKey = useEffectEvent((e: globalThis.KeyboardEvent) => {
+    if (e.key === "Escape") close();
+    else if (e.key === "Tab") trapTab(e);
+  });
+
+  useEffect(() => {
+    const listener = (e: globalThis.KeyboardEvent) => onKey(e);
+    document.addEventListener("keydown", listener);
+    return () => document.removeEventListener("keydown", listener);
+  }, []);
 
   return createPortal(
     <div
@@ -160,9 +156,9 @@ export function ProjectRingModal({
           role="dialog"
           aria-modal="true"
           aria-labelledby={titleId}
-          className="pointer-events-auto relative max-h-[85vh] w-full max-w-3xl overflow-y-auto border border-border bg-bg text-fg"
+          tabIndex={-1}
+          className="pointer-events-auto relative max-h-[85vh] w-full max-w-3xl overflow-y-auto border border-border bg-bg text-fg outline-none"
           style={{ transformOrigin: "0 0" }}
-          onKeyDown={onKeyDown}
         >
           <div ref={contentRef} className="flex flex-col gap-6 p-6 md:p-8">
             <div className="flex items-start justify-between gap-6">
