@@ -15,7 +15,7 @@ Agreed with the owner on 2026-12-03 in a grilling session. It combines two React
 ## Ring
 
 - Auto-rotates, drag on, mouse wheel off, pause on hover.
-- Card size: 260×320 with radius 460 at `md` and up, and 190×240 with radius 280 below `md`. Tuned in the browser.
+- Card size: 400×320 with radius 460 at `md` and up, and 260×240 with radius 280 below `md` (widened at the owner's request). Tuned in the browser.
 - Minimum 6 cards: projects repeat until the ring has at least 6. The repeats are `aria-hidden` and skipped by Tab. Once there are 6 or more real projects, no repeats are made.
 - Card face: a mini live `heroChart` (no axes, labels or tooltips, `aria-hidden`) in the project's colour, with the number and title. The card edge is a neutral hairline.
 - Each card is a focusable button that opens with Enter or Space.
