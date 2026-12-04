@@ -40,3 +40,14 @@ test("hovering a checklist row swaps the plate and wall label", async ({ page })
   await expect(page.getByRole("img", { name: "Orders per month" })).toBeVisible();
   await expect(page.getByRole("img", { name: "Practice vs score" })).toBeHidden();
 });
+
+test("reduced motion holds the project ring still", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/projects");
+  const ring = page.locator("[data-project-ring] [data-paused]").first();
+  await expect(ring.getByRole("button", { name: "Placeholder Project One" })).toBeVisible();
+  const transform = () => ring.evaluate((el) => getComputedStyle(el.firstElementChild!).transform);
+  const before = await transform();
+  await page.waitForTimeout(1000);
+  expect(await transform()).toBe(before);
+});

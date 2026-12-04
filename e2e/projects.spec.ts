@@ -36,3 +36,33 @@ test("dataset link appears only when datasetUrl set", async ({ page }) => {
   await expect(page.getByRole("link", { name: /code/i })).toBeVisible();
   await expect(page.getByRole("link", { name: /dataset/i })).toHaveCount(0);
 });
+
+test.describe("project ring", () => {
+  // Reduced motion holds the ring still, so the card is a stable click target.
+  test.use({ reducedMotion: "reduce" });
+
+  test("a card opens its modal, Escape closes it and returns focus", async ({ page }) => {
+    await page.goto("/projects");
+    const card = page.locator("[data-project-ring]").getByRole("button", { name: "Placeholder Project One" });
+    await card.click();
+    const dialog = page.getByRole("dialog", { name: "Placeholder Project One" });
+    await expect(dialog).toBeVisible();
+    await expect(dialog.getByRole("img", { name: "Orders per month" })).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
+    await expect(card).toBeFocused();
+    await expect(page.getByRole("link", { name: /Placeholder Project One/ }).first()).toBeVisible();
+    await expect(page.getByRole("link", { name: /Placeholder Project Two/ }).first()).toBeVisible();
+  });
+});
+
+test.describe("without JavaScript", () => {
+  test.use({ javaScriptEnabled: false });
+
+  test("the ring is hidden and the list still works", async ({ page }) => {
+    await page.goto("/projects");
+    await expect(page.locator("[data-project-ring]")).toBeHidden();
+    await expect(page.getByRole("link", { name: /Placeholder Project One/ })).toBeVisible();
+    await expect(page.getByRole("link", { name: /Placeholder Project Two/ })).toBeVisible();
+  });
+});
