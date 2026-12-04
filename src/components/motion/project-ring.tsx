@@ -3,10 +3,10 @@
 import { motion, useMotionValue, useSpring } from "motion/react";
 import { flushSync } from "react-dom";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import type { CSSProperties, FocusEvent, MouseEvent, PointerEvent } from "react";
+import type { CSSProperties, FocusEvent, MouseEvent, PointerEvent, RefObject } from "react";
 import { MiniChart } from "@/components/charts/mini-chart";
 import type { RingProject } from "@/lib/content/ring";
-import { fillRing } from "./fill-ring";
+import { fillRing, ringRadius } from "./fill-ring";
 import { ProjectRingModal } from "./project-ring-modal";
 
 // Rotation engine ported from src/components/react-bits/rotating-cards.tsx (never edited): a rAF
@@ -17,6 +17,8 @@ const SECONDS_PER_TURN = 40;
 const PERSPECTIVE = 1400; // px
 const DRAG_THRESHOLD = 5; // px: a press that moves less than this is a click (Review Focus 1)
 const BREATHING = 80; // px of vertical room around the front card
+const MAX_FRAME = 0.1; // s: the most one frame may advance the ring (rAF stops in hidden tabs)
+// Base radii, owner-tuned for 6 slots; ringRadius grows them when more cards would touch.
 const SIZES = {
   wide: { width: 400, height: 320, radius: 460 },
   narrow: { width: 260, height: 240, radius: 280 },
@@ -52,31 +54,60 @@ function useLastInput() {
 
 type Press = { id: number; x: number; lastX: number; dragging: boolean };
 
-/** Signed difference a - b in degrees, wrapped to (-180, 180]. */
+/** Whether `ref`'s element is on screen. Assumed so where IntersectionObserver is missing (jsdom). */
+function useInView(ref: RefObject<HTMLElement | null>, enabled: boolean) {
+  const [inView, setInView] = useState(true);
+  useEffect(() => {
+    const el = ref.current;
+    if (!enabled || !el || typeof IntersectionObserver === "undefined") return;
+    const observer = new IntersectionObserver(([entry]) => setInView(entry.isIntersecting));
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [ref, enabled]);
+  return inView;
+}
+
+type Open = {
+  slug: string;
+  el: HTMLElement; // the clicked card (maybe a repeat): the morph's origin, hidden while open
+  index: number;
+  focusEl: HTMLElement; // the real card for the slug: gets focus back on close
+  viaKeyboard: boolean;
+};
+
+/** Signed difference a - b in degrees, wrapped to [-180, 180). */
 const angleDelta = (a: number, b: number) => ((((a - b + 180) % 360) + 360) % 360) - 180;
 
 export function ProjectRing({ projects, minCards = 6 }: { projects: RingProject[]; minCards?: number }) {
   const wide = useMediaQuery("(min-width: 768px)");
   const reducedMotion = useMediaQuery("(prefers-reduced-motion: reduce)");
   const autoPlay = !reducedMotion;
-  const { width, height, radius } = wide ? SIZES.wide : SIZES.narrow;
+  const { width, height, radius: baseRadius } = wide ? SIZES.wide : SIZES.narrow;
+  const slots = useMemo(() => {
+    const filled = fillRing(projects, minCards);
+    return filled.map((slot, i) => ({ ...slot, angle: (360 / filled.length) * i }));
+  }, [projects, minCards]);
+  const radius = ringRadius(baseRadius, width, slots.length);
   const boxWidth = radius * 2 + width;
   const degreesPerPx = 180 / boxWidth; // a drag across the ring is about half a turn
 
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false); // keyboard focus only
   const [dragging, setDragging] = useState(false);
-  // The open card: its element is the modal's morph origin, hidden while open, and gets focus back.
-  const [open, setOpen] = useState<{ slug: string; el: HTMLElement; index: number } | null>(null);
+  const [open, setOpen] = useState<Open | null>(null);
   const openSlug = open?.slug ?? null;
   const paused = hovered || focused || dragging || openSlug !== null;
-  const running = autoPlay && !paused;
+  const rootRef = useRef<HTMLDivElement>(null);
+  const inView = useInView(rootRef, projects.length > 0);
+  const running = autoPlay && !paused && inView;
 
   const pressRef = useRef<Press | null>(null);
   const suppressClickRef = useRef(false);
   const runningRef = useRef(running);
   const cardRefs = useRef<(HTMLButtonElement | null)[]>([]);
-  const restoringFocusRef = useRef(false); // focus put back by the modal: no turn, no pause
+  // Focus put back by the modal: "hold" (opened by keyboard) turns and holds as keyboard focus
+  // does; "resume" (opened by pointer) neither turns nor pauses.
+  const restoringFocusRef = useRef<"hold" | "resume" | null>(null);
   const lastInput = useLastInput();
   const rotationRef = useRef(0);
   const rotation = useMotionValue(0);
@@ -104,7 +135,8 @@ export function ProjectRing({ projects, minCards = 6 }: { projects: RingProject[
     let last: number | null = null;
     const tick = (time: number) => {
       if (last !== null) {
-        rotationRef.current += (360 / SECONDS_PER_TURN) * ((time - last) / 1000);
+        const dt = Math.min((time - last) / 1000, MAX_FRAME); // no whip after a hidden tab
+        rotationRef.current += (360 / SECONDS_PER_TURN) * dt;
         rotation.set(rotationRef.current);
       }
       last = time;
@@ -113,11 +145,6 @@ export function ProjectRing({ projects, minCards = 6 }: { projects: RingProject[
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
   }, [running, rotation]);
-
-  const slots = useMemo(() => {
-    const filled = fillRing(projects, minCards);
-    return filled.map((slot, i) => ({ ...slot, angle: (360 / filled.length) * i }));
-  }, [projects, minCards]);
 
   // Cards toward the back dim; once facing away they take no pointer events (their backs are hidden).
   useEffect(() => {
@@ -173,14 +200,25 @@ export function ProjectRing({ projects, minCards = 6 }: { projects: RingProject[
     const slug = e.currentTarget.dataset.slug;
     if (suppressed || !slug) return;
     holdIfRunning();
-    setOpen({ slug, el: e.currentTarget, index: Number(e.currentTarget.dataset.index) });
+    const el = e.currentTarget;
+    // Repeats are aria-hidden and out of the Tab order, so focus goes back to the real card.
+    const real = cardRefs.current[projects.findIndex((p) => p.slug === slug)];
+    setOpen({
+      slug,
+      el,
+      index: Number(el.dataset.index),
+      focusEl: real ?? el,
+      viaKeyboard: e.detail === 0 && lastInput.current === "keyboard",
+    });
   };
 
   // Keyboard focus turns its card to the front (shortest way) and holds it there (Review Focus 2).
-  // Focus from a pointer, or put back by the modal on close (however it closed), doesn't turn or
-  // pause the ring, and ends a hold left by earlier keyboard focus.
+  // Focus put back by the modal does the same when the modal was opened by keyboard, however it
+  // closed, so focus stays visible (WCAG 2.4.7). Focus from a pointer, or put back after a
+  // pointer-opened modal, doesn't turn or pause the ring, and ends a hold left by earlier focus.
   const onFocus = (e: FocusEvent<HTMLDivElement>) => {
-    if (restoringFocusRef.current || lastInput.current !== "keyboard") return setFocused(false);
+    const restoring = restoringFocusRef.current;
+    if (restoring === "resume" || (restoring === null && lastInput.current !== "keyboard")) return setFocused(false);
     const index = Number((e.target as HTMLElement).dataset.index);
     if (Number.isNaN(index)) return;
     holdIfRunning();
@@ -192,15 +230,17 @@ export function ProjectRing({ projects, minCards = 6 }: { projects: RingProject[
     if (!e.currentTarget.contains(e.relatedTarget)) setFocused(false);
   };
 
-  // Close: show the card again, then give it focus back (a hidden element can't take focus).
+  // Close: show the card again (and lift the modal's inert), then give focus back to the real
+  // card (a hidden or inert element can't take focus).
   const closeModal = () => {
-    const el = open?.el;
+    if (!open) return;
+    const { focusEl, viaKeyboard } = open;
     flushSync(() => setOpen(null));
-    restoringFocusRef.current = true;
+    restoringFocusRef.current = viaKeyboard ? "hold" : "resume";
     try {
-      el?.focus({ preventScroll: true });
+      focusEl.focus({ preventScroll: true });
     } finally {
-      restoringFocusRef.current = false;
+      restoringFocusRef.current = null;
     }
   };
 
@@ -210,10 +250,12 @@ export function ProjectRing({ projects, minCards = 6 }: { projects: RingProject[
   return (
     <>
       <div
+        ref={rootRef}
         className="relative mx-auto touch-pan-y select-none"
         style={{ width: boxWidth, height: height + BREATHING, perspective: PERSPECTIVE }}
         data-paused={paused}
         data-autoplay={autoPlay}
+        data-in-view={inView}
         data-open-slug={openSlug ?? undefined}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}

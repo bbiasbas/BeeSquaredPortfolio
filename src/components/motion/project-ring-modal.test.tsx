@@ -241,6 +241,23 @@ describe("ProjectRingModal", () => {
     expect(document.body.style.overflow).toBe("auto");
   });
 
+  it("makes the rest of the page inert while open, and only while open", () => {
+    const { el } = origin();
+    const main = document.createElement("main");
+    const footer = document.createElement("footer");
+    const already = document.createElement("div");
+    already.setAttribute("inert", "");
+    document.body.append(main, footer, already);
+    const { unmount } = render(<ProjectRingModal project={one} originEl={el} onClose={() => {}} />);
+    const portalRoot = screen.getByRole("dialog").closest(".project-tint")!;
+    expect(portalRoot.parentElement).toBe(document.body);
+    expect(portalRoot).not.toHaveAttribute("inert");
+    for (const sibling of [main, footer, el]) expect(sibling).toHaveAttribute("inert");
+    unmount();
+    for (const sibling of [main, footer, el]) expect(sibling).not.toHaveAttribute("inert");
+    expect(already).toHaveAttribute("inert"); // not ours to clear
+  });
+
   it("measures the origin card again on close (Review Focus 5)", async () => {
     const { el, measure } = origin();
     const onClose = vi.fn();
@@ -293,6 +310,46 @@ describe("ProjectRing with the modal", () => {
     expect(card.style.visibility).toBe("");
     expect(document.body.style.overflow).toBe("");
     expect(ring(container)).not.toHaveAttribute("data-open-slug");
+    // Opened by keyboard: the card stays held at the front with visible focus until it blurs.
+    expect(ring(container)).toHaveAttribute("data-paused", "true");
+    act(() => card.blur());
+    expect(ring(container)).toHaveAttribute("data-paused", "false");
+  });
+
+  it("keeps a keyboard-opened card turned to the front and held after a mouse close", async () => {
+    mockMedia(["(prefers-reduced-motion: reduce)"]); // turns are instant
+    const six = [1, 2, 3, 4, 5, 6].map((n) => project(n, `Project ${n}`));
+    const { container } = render(<ProjectRing projects={six} />);
+    const cards = container.querySelectorAll("button");
+    fireEvent.keyDown(document, { key: "Tab" });
+    act(() => cards[3].focus());
+    expect(cards[3].style.opacity).toBe("1");
+    fireEvent.keyDown(cards[3], { key: "Enter" });
+    fireEvent.click(cards[3], { detail: 0 });
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    // Closed with the mouse, on the backdrop.
+    fireEvent.pointerDown(backdrop(), { button: 0, pointerId: 1 });
+    fireEvent.click(backdrop(), { detail: 1 });
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    expect(cards[3]).toHaveFocus();
+    expect(ring(container)).toHaveAttribute("data-paused", "true");
+    expect(cards[3].style.opacity).toBe("1");
+    expect(cards[0].style.pointerEvents).toBe("none");
+  });
+
+  it("returns focus to the real card when the modal was opened from a repeat", async () => {
+    const { container } = render(<ProjectRing projects={two} />);
+    const repeat = container.querySelectorAll("button")[5];
+    expect(repeat).toHaveAttribute("aria-hidden", "true");
+    fireEvent.pointerDown(repeat, { button: 0, pointerId: 1, clientX: 5 });
+    fireEvent.pointerUp(repeat, { button: 0, pointerId: 1, clientX: 5 });
+    fireEvent.click(repeat, { detail: 1 });
+    expect(screen.getByRole("dialog", { name: "Placeholder Project Two" })).toBeInTheDocument();
+    fireEvent.keyDown(document, { key: "Escape" });
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+    expect(cardByName("Placeholder Project Two")).toHaveFocus();
+    expect(repeat.style.visibility).toBe("");
+    expect(ring(container)).toHaveAttribute("data-paused", "false"); // pointer-opened: the ring resumes
   });
 
   it("resumes after a mouse open closed with Escape: focus goes back without turning or pausing", async () => {

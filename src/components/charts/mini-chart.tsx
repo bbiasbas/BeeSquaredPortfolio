@@ -1,5 +1,6 @@
 "use client";
 
+import { memo } from "react";
 import { Bar, BarChart, Line, LineChart, ResponsiveContainer, Scatter, ScatterChart, XAxis, YAxis } from "recharts";
 import type { ChartSpec } from "@/lib/content/charts";
 import { toKeys } from "./chart-frame";
@@ -35,8 +36,11 @@ function Plot({ chart: { kind, rows, x, y } }: { chart: ChartSpec }) {
   );
 }
 
-/** A decorative thumbnail of a chart: no axes, grid, tooltip or text. Fills its parent. */
-export function MiniChart({ chart }: { chart: ChartSpec }) {
+/**
+ * A decorative thumbnail of a chart: no axes, grid, tooltip or text. Fills its parent. Memoised on
+ * the chart object, so a ring re-render (hover, focus, drag) doesn't redraw every card's chart.
+ */
+export const MiniChart = memo(function MiniChart({ chart }: { chart: ChartSpec }) {
   return (
     <div aria-hidden="true" className="h-full w-full">
       {/* initialDimension keeps Recharts quiet where layout is unmeasured (jsdom, first paint) */}
@@ -45,4 +49,4 @@ export function MiniChart({ chart }: { chart: ChartSpec }) {
       </ResponsiveContainer>
     </div>
   );
-}
+});

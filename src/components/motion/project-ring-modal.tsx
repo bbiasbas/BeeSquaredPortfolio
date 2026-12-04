@@ -36,6 +36,7 @@ export function ProjectRingModal({
   onClose: () => void;
 }) {
   const titleId = useId();
+  const rootRef = useRef<HTMLDivElement>(null);
   const backdropRef = useRef<HTMLDivElement>(null);
   const panelRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
@@ -93,6 +94,17 @@ export function ProjectRingModal({
     // Runs once per opening: the origin is fixed for the modal's life.
   }, [originEl]);
 
+  // Everything else on the page is inert while open: the header, #main, the footer, the skip
+  // link. Elements that were inert already are left as they were.
+  useLayoutEffect(() => {
+    const root = rootRef.current;
+    const others = Array.from(document.body.children).filter((el) => el !== root && !el.hasAttribute("inert"));
+    for (const el of others) el.setAttribute("inert", "");
+    return () => {
+      for (const el of others) el.removeAttribute("inert");
+    };
+  }, []);
+
   // Close: measure the card again (the page or ring may have moved), run the move in reverse.
   const close = () => {
     if (closingRef.current) return;
@@ -139,6 +151,7 @@ export function ProjectRingModal({
 
   return createPortal(
     <div
+      ref={rootRef}
       className="project-tint fixed inset-0 z-50"
       style={{ "--tint-light": project.color.light, "--tint-dark": project.color.dark } as CSSProperties}
     >

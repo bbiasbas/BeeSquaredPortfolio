@@ -1,8 +1,19 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { RingProject } from "@/lib/content/ring";
-import { fillRing } from "./fill-ring";
+import { fillRing, RING_GAP, ringRadius } from "./fill-ring";
 import { ProjectRing } from "./project-ring";
+
+// Counts chart renders, to show a card face isn't redrawn when the ring re-renders.
+const charts = vi.hoisted(() => ({ renders: 0 }));
+vi.mock("recharts", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("recharts")>();
+  const Counted = (props: Parameters<typeof actual.ResponsiveContainer>[0]) => {
+    charts.renders++;
+    return <actual.ResponsiveContainer {...props} />;
+  };
+  return { ...actual, ResponsiveContainer: Counted };
+});
 
 function project(n: number, title: string): RingProject {
   return {
@@ -62,6 +73,31 @@ describe("fillRing", () => {
 
   it("returns nothing for no items", () => {
     expect(fillRing([], 6)).toEqual([]);
+  });
+});
+
+describe("ringRadius", () => {
+  const chord = (r: number, n: number) => 2 * r * Math.sin(Math.PI / n);
+
+  it("keeps the base radius for six slots, at both sizes", () => {
+    expect(ringRadius(460, 400, 6)).toBe(460);
+    expect(ringRadius(280, 260, 6)).toBe(280);
+  });
+
+  it("grows so neighbours never touch once there are more slots (10)", () => {
+    for (const [base, width] of [
+      [460, 400],
+      [280, 260],
+    ]) {
+      const r = ringRadius(base, width, 10);
+      expect(r).toBeGreaterThan(base);
+      expect(chord(r, 10)).toBeGreaterThanOrEqual(width + RING_GAP - 1e-9);
+    }
+  });
+
+  it("fixes the reported cases: 8 wide and 7 narrow slots", () => {
+    expect(chord(ringRadius(460, 400, 8), 8)).toBeGreaterThanOrEqual(400 + RING_GAP - 1e-9);
+    expect(chord(ringRadius(280, 260, 7), 7)).toBeGreaterThanOrEqual(260 + RING_GAP - 1e-9);
   });
 });
 
@@ -225,5 +261,84 @@ describe("ProjectRing", () => {
     mockMedia(["(prefers-reduced-motion: reduce)"]);
     const again = render(<ProjectRing projects={two} />);
     expect(ring(again.container)).toHaveAttribute("data-autoplay", "false");
+  });
+
+  it("pushes cards out and widens the root when there are more slots than the base radius fits", () => {
+    const ten = Array.from({ length: 10 }, (_, i) => project(i + 1, `Project ${i + 1}`));
+    const { container } = render(<ProjectRing projects={ten} />);
+    const r = ringRadius(280, 260, 10);
+    expect(container.querySelector("button")!.style.transform).toBe(`rotateY(0deg) translateZ(${r}px)`);
+    expect(ring(container).style.width).toBe(`${2 * r + 260}px`);
+    expect(ring(container).style.height).toBe("320px"); // reserved height unchanged
+  });
+
+  // A manual rAF: the ring's loop only advances when the test runs a frame.
+  function manualFrames() {
+    let queue = new Map<number, FrameRequestCallback>();
+    let next = 0;
+    const cancel = vi.fn((id: number) => queue.delete(id));
+    vi.stubGlobal("requestAnimationFrame", (cb: FrameRequestCallback) => (queue.set(++next, cb), next));
+    vi.stubGlobal("cancelAnimationFrame", cancel);
+    const run = (time: number) =>
+      act(() => {
+        const now = queue;
+        queue = new Map();
+        now.forEach((cb) => cb(time));
+      });
+    return { run, cancel, pending: () => queue.size };
+  }
+
+  it("doesn't whip round after a long gap between frames (a hidden tab)", async () => {
+    const frames = manualFrames();
+    const { container } = render(<ProjectRing projects={two} />);
+    const cards = container.querySelectorAll("button");
+    frames.run(0);
+    frames.run(16);
+    // 20s away: unclamped, the target would move 180° and the front card end up behind.
+    frames.run(20_016);
+    for (let t = 1; t <= 5; t++) frames.run(20_016 + t * 1000);
+    // Watch the spring settle (it runs on real frames): the front card must never swing away.
+    let lowest = 1;
+    for (let k = 0; k < 16; k++) {
+      await new Promise((r) => setTimeout(r, 50));
+      lowest = Math.min(lowest, Number(cards[0].style.opacity));
+    }
+    expect(lowest).toBeGreaterThan(0.95);
+    expect(cards[3].style.pointerEvents).toBe("none");
+  });
+
+  it("stops the frame loop while the ring is scrolled out of view", () => {
+    let report: (visible: boolean) => void = () => {};
+    vi.stubGlobal(
+      "IntersectionObserver",
+      class {
+        constructor(cb: IntersectionObserverCallback) {
+          report = (visible) => cb([{ isIntersecting: visible } as IntersectionObserverEntry], this as never);
+        }
+        observe() {}
+        unobserve() {}
+        disconnect() {}
+      },
+    );
+    const frames = manualFrames();
+    const { container } = render(<ProjectRing projects={two} />);
+    expect(frames.pending()).toBe(1);
+    act(() => report(false));
+    expect(frames.cancel).toHaveBeenCalled();
+    frames.run(0);
+    expect(frames.pending()).toBe(0);
+    expect(ring(container)).toHaveAttribute("data-in-view", "false");
+    act(() => report(true));
+    expect(frames.pending()).toBe(1);
+  });
+
+  it("doesn't redraw the card charts when the ring re-renders (hover)", () => {
+    render(<ProjectRing projects={two} />);
+    const before = charts.renders;
+    expect(before).toBeGreaterThanOrEqual(6);
+    const card = screen.getByRole("button", { name: "Placeholder Project One" });
+    fireEvent.pointerEnter(card, { pointerType: "mouse" });
+    fireEvent.pointerLeave(card, { pointerType: "mouse" });
+    expect(charts.renders).toBe(before);
   });
 });
