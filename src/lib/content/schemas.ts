@@ -1,8 +1,9 @@
 import { z } from "zod";
 
 const isoDate = z.iso.date();
-// These land in hrefs, so nothing but http(s): no javascript: or data: links.
+// A project's own colour, one per theme: six-digit hex only.
 const hexColor = z.string().regex(/^#[0-9a-f]{6}$/i);
+// These land in hrefs, so nothing but http(s): no javascript: or data: links.
 const webUrl = z.url({ protocol: /^https?$/ });
 
 export const ProjectFrontmatter = z.object({
