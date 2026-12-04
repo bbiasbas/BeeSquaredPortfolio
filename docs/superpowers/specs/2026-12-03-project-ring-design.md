@@ -16,6 +16,7 @@ Agreed with the owner on 2026-12-03 in a grilling session. It combines two React
 
 - Auto-rotates, drag on, mouse wheel off, pause on hover.
 - Card size: 400×320 with radius 460 at `md` and up, and 260×240 with radius 280 below `md` (widened at the owner's request). Tuned in the browser.
+- Radius rule: `radius = max(base, (cardWidth + 20) / (2·sin(π/n)))` for n slots, so neighbours never touch past 6 slots; the root widens to `2·radius + cardWidth`, the reserved height stays.
 - Minimum 6 cards: projects repeat until the ring has at least 6. The repeats are `aria-hidden` and skipped by Tab. Once there are 6 or more real projects, no repeats are made.
 - Card face: a mini live `heroChart` (no axes, labels or tooltips, `aria-hidden`) in the project's colour, with the number and title. The card edge is a neutral hairline.
 - Each card is a focusable button that opens with Enter or Space.

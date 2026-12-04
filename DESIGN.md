@@ -193,7 +193,7 @@ The projects index, on Home and on /projects. It is a single ruled list, never c
 
 ### Project ring
 
-A 3D carousel of project cards on /projects, above the checklist. Each card is a mini hero chart in the project's colour, "No. NN" and the title, with a hairline edge, no shadow and no rounding. Clicking a card morphs it into a modal preview: the full chart, the overview, the placeholder note and "View the full project". The backdrop glows in the project's colour. The ring pauses on hover, on keyboard focus and while the modal is open. With reduced motion there is no autoplay and the modal only fades. Without JS the ring is hidden and the checklist is the page.
+A 3D carousel of project cards on /projects, above the checklist. Each card is a mini hero chart in the project's colour, "No. NN" and the title, with a hairline edge, no shadow and no rounding. Clicking a card morphs it into a modal preview: the full chart, the overview, the placeholder note and "View the full project". The backdrop glows in the project's colour. The ring pauses on hover, on keyboard focus, while dragged and while the modal is open. With reduced motion there is no autoplay and the modal only fades. Without JS the ring is hidden and the checklist is the page.
 
 ### Break Point traits borrowed
 
