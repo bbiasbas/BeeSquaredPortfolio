@@ -80,3 +80,21 @@ describe("globals.css theme tokens", () => {
     expect(Object.keys(darkChosen).sort()).toEqual(Object.keys(light).sort());
   });
 });
+
+// Components set --tint-light / --tint-dark inline; .project-tint picks one per theme.
+const TINTED = ["--tint", "--chart-1"];
+const tintLight = block(".project-tint");
+const tintDarkSystem = block('@media (prefers-color-scheme: dark) > :root:not([data-theme="light"]) .project-tint');
+const tintDarkChosen = block(':root[data-theme="dark"] .project-tint');
+
+describe("globals.css project tint", () => {
+  it.each(TINTED)("%s follows --tint-light in light and --tint-dark in both dark blocks", (name) => {
+    expect(tintLight[name]).toBe("var(--tint-light)");
+    expect(tintDarkSystem[name]).toBe("var(--tint-dark)");
+    expect(tintDarkChosen[name]).toBe("var(--tint-dark)");
+  });
+
+  it("the tint blocks declare nothing else", () => {
+    for (const b of [tintLight, tintDarkSystem, tintDarkChosen]) expect(Object.keys(b).sort()).toEqual([...TINTED].sort());
+  });
+});

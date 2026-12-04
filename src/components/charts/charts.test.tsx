@@ -3,7 +3,8 @@ import { join } from "node:path";
 import { render, screen } from "@testing-library/react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { BarChart, LineChart, ScatterChart } from "./index";
+import type { ChartSpec } from "@/lib/content/charts";
+import { BarChart, ChartView, LineChart, MiniChart, ScatterChart } from "./index";
 
 const data = [
   { a: "one", b: 1, c: 2 },
@@ -53,6 +54,26 @@ describe("charts", () => {
     expect(img?.querySelector("table")).toBeNull();
     // The always-present sr-only copy hides itself when scripting is off, so it is not read twice.
     expect(doc.querySelector("table.sr-only")?.classList.contains("noscript:hidden")).toBe(true);
+  });
+
+  it.each<[string, ChartSpec]>([
+    ["bar", { kind: "bar", x: "a", y: ["b", "c"], title: "Bar title", rows: data }],
+    ["line", { kind: "line", x: "a", y: "b", title: "Line title", rows: data }],
+    ["scatter", { kind: "scatter", x: "b", y: "c", label: "a", title: "Scatter title", rows: data }],
+  ])("MiniChart is decorative: aria-hidden root, no axes: %s", (_n, chart) => {
+    const { container } = render(<MiniChart chart={chart} />);
+    const root = container.firstElementChild;
+    expect(root).toHaveAttribute("aria-hidden", "true");
+    expect(root?.querySelector("svg")).toBeInTheDocument();
+    expect(container.querySelector(".recharts-cartesian-axis")).toBeNull();
+    expect(container.querySelector("figcaption, table")).toBeNull();
+  });
+
+  it("ChartView renders the same chart as the matching component", () => {
+    const spec: ChartSpec = { kind: "scatter", x: "b", y: "c", label: "a", title: "Scatter title", rows: data };
+    const view = renderToStaticMarkup(<ChartView chart={spec} />);
+    const direct = renderToStaticMarkup(<ScatterChart data={data} x="b" y="c" label="a" xLabel="b" yLabel="c" title="Scatter title" />);
+    expect(view).toBe(direct);
   });
 
   it("no hex colours in chart source", () => {

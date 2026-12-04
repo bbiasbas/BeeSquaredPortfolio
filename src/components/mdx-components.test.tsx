@@ -10,6 +10,6 @@ describe("Chart", () => {
 
   it("splits a comma-separated y into series", async () => {
     const el = await Chart({ ...props, data: "placeholder-one-orders.json", y: "orders, returns" });
-    expect(el.props.y).toEqual(["orders", "returns"]);
+    expect(el.props.chart.y).toEqual(["orders", "returns"]);
   });
 });

@@ -1,9 +1,6 @@
-import { readFile } from "node:fs/promises";
-import path from "node:path";
 import type { ComponentProps } from "react";
-import { BarChart, LineChart, ScatterChart } from "@/components/charts";
-
-const DATA_DIR = path.join(process.cwd(), "content/projects/data");
+import { ChartView } from "@/components/charts";
+import { loadChart } from "@/lib/content/charts";
 
 // MDX passes strings only (ruling R3), so every prop is a string.
 type ChartProps = {
@@ -17,16 +14,8 @@ type ChartProps = {
   label?: string;
 };
 
-export async function Chart({ data, kind, x, y, title, xLabel, yLabel, label }: ChartProps) {
-  if (/[\\/]|\.\./.test(data)) throw new Error(`Chart data must be a file name in content/projects/data, got "${data}"`);
-  const rows = JSON.parse(await readFile(path.join(DATA_DIR, data), "utf8")) as Record<string, unknown>[];
-  const ys = y.includes(",") ? y.split(",").map((s) => s.trim()) : y;
-
-  if (kind === "bar") return <BarChart data={rows} x={x} y={ys} title={title} />;
-  if (kind === "line") return <LineChart data={rows} x={x} y={ys} title={title} />;
-  if (kind === "scatter")
-    return <ScatterChart data={rows} x={x} y={y} label={label} xLabel={xLabel ?? x} yLabel={yLabel ?? y} title={title} />;
-  throw new Error(`Unknown chart kind "${kind}" for ${data}`);
+export async function Chart(props: ChartProps) {
+  return <ChartView chart={await loadChart(props)} />;
 }
 
 export const mdxComponents = {

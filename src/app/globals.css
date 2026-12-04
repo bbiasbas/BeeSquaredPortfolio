@@ -58,6 +58,26 @@
   --chart-grid: #25272c;
 }
 
+/* A project's own colour. Components set --tint-light and --tint-dark inline;
+   inside .project-tint, --tint is the one for the theme and the first chart
+   series follows it. Same two dark selectors as the tokens above. */
+.project-tint {
+  --tint: var(--tint-light);
+  --chart-1: var(--tint-light);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .project-tint {
+    --tint: var(--tint-dark);
+    --chart-1: var(--tint-dark);
+  }
+}
+
+:root[data-theme="dark"] .project-tint {
+  --tint: var(--tint-dark);
+  --chart-1: var(--tint-dark);
+}
+
 /* Only the site's tokens exist as colour utilities: bg-bg, text-fg,
    text-muted, text-accent, border-border, and so on. */
 @theme {
