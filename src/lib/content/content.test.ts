@@ -29,6 +29,19 @@ describe("projects", () => {
     await expect(getProjects(path.join(fx, "projects-slug"))).rejects.toThrow(/^wrong-name\.mdx: slug "placeholder-one"/);
   });
 
+  it("color is required", async () => {
+    await expect(getProjects(path.join(fx, "projects-color"))).rejects.toThrow(/no-color\.mdx: color/);
+  });
+
+  it("color must be hex per theme; overview is optional", () => {
+    const base = { title: "T", slug: "t", summary: "S", date: "2026-01-01", status: "complete", tags: [], tools: [], dataSources: [], repoUrl: "https://x.y", heroChart: "a.json" };
+    expect(ProjectFrontmatter.safeParse({ ...base, color: { light: "#c2410c", dark: "#f08a4b" } }).success).toBe(true);
+    expect(ProjectFrontmatter.safeParse({ ...base, color: { light: "#c2410c", dark: "#f08a4b" }, overview: "Text." }).success).toBe(true);
+    const bad = ProjectFrontmatter.safeParse({ ...base, color: { light: "blue", dark: "#f08a4b" } });
+    expect(bad.success).toBe(false);
+    expect(bad.error?.issues[0].path.join(".")).toBe("color.light");
+  });
+
   it("YAML syntax error names the file", async () => {
     await expect(getProjects(path.join(fx, "projects-yaml"))).rejects.toThrow(/^bad-yaml\.mdx: /);
   });
@@ -38,7 +51,7 @@ describe("projects", () => {
   });
 
   it("project links must be http(s)", () => {
-    const base = { title: "T", slug: "t", summary: "S", date: "2026-01-01", status: "complete", tags: [], tools: [], dataSources: [], heroChart: "a.json" };
+    const base = { title: "T", slug: "t", summary: "S", date: "2026-01-01", status: "complete", tags: [], tools: [], dataSources: [], heroChart: "a.json", color: { light: "#c2410c", dark: "#f08a4b" } };
     expect(ProjectFrontmatter.safeParse({ ...base, repoUrl: "https://github.com/x/y" }).success).toBe(true);
     expect(ProjectFrontmatter.safeParse({ ...base, repoUrl: "javascript:alert(1)" }).success).toBe(false);
     expect(ProjectFrontmatter.safeParse({ ...base, repoUrl: "https://x.y", datasetUrl: "data:text/csv,a" }).success).toBe(false);

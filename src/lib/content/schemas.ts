@@ -2,6 +2,7 @@ import { z } from "zod";
 
 const isoDate = z.iso.date();
 // These land in hrefs, so nothing but http(s): no javascript: or data: links.
+const hexColor = z.string().regex(/^#[0-9a-f]{6}$/i);
 const webUrl = z.url({ protocol: /^https?$/ });
 
 export const ProjectFrontmatter = z.object({
@@ -17,6 +18,8 @@ export const ProjectFrontmatter = z.object({
   liveUrl: webUrl.optional(),
   datasetUrl: webUrl.optional(),
   heroChart: z.string().min(1),
+  overview: z.string().min(1).optional(),
+  color: z.object({ light: hexColor, dark: hexColor }),
 });
 export type ProjectFrontmatter = z.infer<typeof ProjectFrontmatter>;
 export type Project = ProjectFrontmatter & { body: string };
