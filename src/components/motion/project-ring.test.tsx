@@ -107,61 +107,91 @@ describe("ProjectRing", () => {
     ]);
   });
 
+  // A real pointer click: down, up, then the browser's click (detail 1).
+  const press = (el: Element, x0: number, x1 = x0) => {
+    fireEvent.pointerDown(el, { clientX: x0, clientY: 0, button: 0, pointerId: 1 });
+    if (x1 !== x0) fireEvent.pointerMove(el, { clientX: x1, clientY: 0, button: 0, pointerId: 1 });
+    fireEvent.pointerUp(el, { clientX: x1, clientY: 0, button: 0, pointerId: 1 });
+    fireEvent.click(el, { detail: 1 });
+  };
+
   it("opens a card on a press that doesn't move", () => {
     const { container } = render(<ProjectRing projects={two} />);
-    const card = screen.getByRole("button", { name: "Placeholder Project Two" });
-    fireEvent.pointerDown(card, { clientX: 10, clientY: 10, button: 0, pointerId: 1 });
-    fireEvent.pointerUp(card, { clientX: 10, clientY: 10, button: 0, pointerId: 1 });
+    press(screen.getByRole("button", { name: "Placeholder Project Two" }), 10);
     expect(ring(container)).toHaveAttribute("data-open-slug", "placeholder-2");
     expect(ring(container)).toHaveAttribute("data-paused", "true");
   });
 
-  it("doesn't open a card when the press ends a drag (Review Focus 1)", () => {
+  it("doesn't open a card when the press ends a drag (Review Focus 1), and the next click does", () => {
     const { container } = render(<ProjectRing projects={two} />);
     const card = screen.getByRole("button", { name: "Placeholder Project One" });
-    fireEvent.pointerDown(card, { clientX: 0, clientY: 0, button: 0, pointerId: 1 });
-    fireEvent.pointerMove(card, { clientX: 40, clientY: 0, button: 0, pointerId: 1 });
-    fireEvent.pointerUp(card, { clientX: 40, clientY: 0, button: 0, pointerId: 1 });
+    press(card, 0, 40);
     expect(ring(container)).not.toHaveAttribute("data-open-slug");
+    press(card, 40);
+    expect(ring(container)).toHaveAttribute("data-open-slug", "placeholder-1");
   });
 
   it("still opens when the press jitters less than 5px", () => {
     const { container } = render(<ProjectRing projects={two} />);
-    const card = screen.getByRole("button", { name: "Placeholder Project One" });
-    fireEvent.pointerDown(card, { clientX: 0, clientY: 0, button: 0, pointerId: 1 });
-    fireEvent.pointerMove(card, { clientX: 3, clientY: 0, button: 0, pointerId: 1 });
-    fireEvent.pointerUp(card, { clientX: 3, clientY: 0, button: 0, pointerId: 1 });
+    press(screen.getByRole("button", { name: "Placeholder Project One" }), 0, 3);
     expect(ring(container)).toHaveAttribute("data-open-slug", "placeholder-1");
   });
 
   it("opens a repeated card's project with a pointer", () => {
     const { container } = render(<ProjectRing projects={two} />);
-    const repeat = container.querySelectorAll("button")[3]; // second round, project two
-    fireEvent.pointerDown(repeat, { clientX: 5, clientY: 5, button: 0, pointerId: 1 });
-    fireEvent.pointerUp(repeat, { clientX: 5, clientY: 5, button: 0, pointerId: 1 });
+    press(container.querySelectorAll("button")[5], 5); // third round, project two, facing front-left
     expect(ring(container)).toHaveAttribute("data-open-slug", "placeholder-2");
   });
 
-  it("opens with the keyboard (Enter/Space activate a button as a detail-0 click)", () => {
-    const { container } = render(<ProjectRing projects={two} />);
+  it("opens on a click with no pointer press (keyboard, voice control, switch access)", () => {
+    const { container, unmount } = render(<ProjectRing projects={two} />);
     fireEvent.click(screen.getByRole("button", { name: "Placeholder Project One" }), { detail: 0 });
     expect(ring(container)).toHaveAttribute("data-open-slug", "placeholder-1");
+    unmount();
+    const again = render(<ProjectRing projects={two} />);
+    fireEvent.click(screen.getByRole("button", { name: "Placeholder Project Two" }), { detail: 1 });
+    expect(ring(again.container)).toHaveAttribute("data-open-slug", "placeholder-2");
   });
 
-  it("ignores the click that follows a pointer press, so a drag can't open through it", () => {
+  it("hides card backs and takes no pointer events on cards facing away", () => {
     const { container } = render(<ProjectRing projects={two} />);
-    fireEvent.click(screen.getByRole("button", { name: "Placeholder Project One" }), { detail: 1 });
-    expect(ring(container)).not.toHaveAttribute("data-open-slug");
+    const cards = container.querySelectorAll("button");
+    expect(cards[0].style.backfaceVisibility).toBe("hidden");
+    expect(cards[0].style.transform).toBe("rotateY(0deg) translateZ(280px)");
+    expect(cards[0].style.pointerEvents).toBe("");
+    expect(cards[0].style.opacity).toBe("1");
+    expect(cards[3].style.pointerEvents).toBe("none"); // 180deg: straight behind
   });
 
-  it("pauses while a card has focus (Review Focus 2)", () => {
+  it("pauses while a card has keyboard focus (Review Focus 2)", () => {
     const { container } = render(<ProjectRing projects={two} />);
     expect(ring(container)).toHaveAttribute("data-paused", "false");
     const card = screen.getByRole("button", { name: "Placeholder Project One" });
+    fireEvent.keyDown(document, { key: "Tab" });
     act(() => card.focus());
     expect(ring(container)).toHaveAttribute("data-paused", "true");
     act(() => card.blur());
     expect(ring(container)).toHaveAttribute("data-paused", "false");
+  });
+
+  it("doesn't pause for focus that follows a pointer (e.g. returned after a mouse-closed modal)", () => {
+    const { container } = render(<ProjectRing projects={two} />);
+    fireEvent.pointerDown(document.body, { button: 0, pointerId: 2 });
+    act(() => screen.getByRole("button", { name: "Placeholder Project One" }).focus());
+    expect(ring(container)).toHaveAttribute("data-paused", "false");
+  });
+
+  it("turns a keyboard-focused card to the front", () => {
+    mockMedia(["(prefers-reduced-motion: reduce)"]); // the turn is instant, no spring to wait for
+    const six = [1, 2, 3, 4, 5, 6].map((n) => project(n, `Project ${n}`));
+    const { container } = render(<ProjectRing projects={six} />);
+    const cards = container.querySelectorAll("button");
+    expect(cards[3].style.pointerEvents).toBe("none");
+    fireEvent.keyDown(document, { key: "Tab" });
+    act(() => cards[3].focus());
+    expect(cards[3].style.pointerEvents).toBe("");
+    expect(cards[3].style.opacity).toBe("1");
+    expect(cards[0].style.pointerEvents).toBe("none");
   });
 
   it("pauses on mouse hover, not on touch", () => {

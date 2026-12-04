@@ -1,18 +1,20 @@
 "use client";
 
-import { motion, useMotionValue, useSpring, type MotionStyle } from "motion/react";
+import { motion, useMotionValue, useSpring } from "motion/react";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import type { FocusEvent, MouseEvent, PointerEvent } from "react";
+import type { CSSProperties, FocusEvent, MouseEvent, PointerEvent } from "react";
 import { MiniChart } from "@/components/charts/mini-chart";
 import type { RingProject } from "@/lib/content/ring";
 import { fillRing } from "./fill-ring";
 
-// Ring mechanics ported from src/components/react-bits/rotating-cards.tsx (never edited):
-// a rAF loop advances a motion value, smoothed by the same spring, that rotates one wrapper.
+// Rotation engine ported from src/components/react-bits/rotating-cards.tsx (never edited): a rAF
+// loop advances a motion value, smoothed by the same spring. Unlike the vendor's flat wheel, the
+// value feeds rotateY: a carousel around a vertical axis, cards upright and facing outward.
 const SPRING = { damping: 30, stiffness: 200, mass: 0.5 };
 const SECONDS_PER_TURN = 40;
-const START_ANGLE = -90; // first card at the top, upright
+const PERSPECTIVE = 1400; // px
 const DRAG_THRESHOLD = 5; // px: a press that moves less than this is a click (Review Focus 1)
+const BREATHING = 80; // px of vertical room around the front card
 const SIZES = {
   wide: { width: 260, height: 320, radius: 460 },
   narrow: { width: 190, height: 240, radius: 280 },
@@ -30,20 +32,25 @@ function useMediaQuery(query: string): boolean {
   return useSyncExternalStore(subscribe, () => window.matchMedia(query).matches, () => false);
 }
 
-type Press = {
-  id: number;
-  x: number;
-  y: number;
-  card: HTMLElement | null;
-  dragging: boolean;
-  lastAngle: number;
-};
+/** Last input kind on the page, as browsers use it for :focus-visible (which jsdom lacks). */
+function useLastInput() {
+  const last = useRef<"keyboard" | "pointer">("keyboard");
+  useEffect(() => {
+    const key = () => (last.current = "keyboard");
+    const pointer = () => (last.current = "pointer");
+    document.addEventListener("keydown", key, true);
+    document.addEventListener("pointerdown", pointer, true);
+    return () => {
+      document.removeEventListener("keydown", key, true);
+      document.removeEventListener("pointerdown", pointer, true);
+    };
+  }, []);
+  return last;
+}
 
-/** The custom properties .project-tint reads (globals.css). MotionStyle has no slot for `--*` keys. */
-const tintVars = (color: RingProject["color"]) =>
-  ({ "--tint-light": color.light, "--tint-dark": color.dark }) as MotionStyle;
+type Press = { id: number; x: number; lastX: number; dragging: boolean };
 
-/** Signed difference a - b in degrees, wrapped to (-180, 180], so a drag across atan2's seam doesn't spin. */
+/** Signed difference a - b in degrees, wrapped to (-180, 180]. */
 const angleDelta = (a: number, b: number) => ((((a - b + 180) % 360) + 360) % 360) - 180;
 
 export function ProjectRing({ projects, minCards = 6 }: { projects: RingProject[]; minCards?: number }) {
@@ -51,32 +58,45 @@ export function ProjectRing({ projects, minCards = 6 }: { projects: RingProject[
   const reducedMotion = useMediaQuery("(prefers-reduced-motion: reduce)");
   const autoPlay = !reducedMotion;
   const { width, height, radius } = wide ? SIZES.wide : SIZES.narrow;
+  const boxWidth = radius * 2 + width;
+  const degreesPerPx = 180 / boxWidth; // a drag across the ring is about half a turn
 
   const [hovered, setHovered] = useState(false);
-  const [focused, setFocused] = useState(false);
+  const [focused, setFocused] = useState(false); // keyboard focus only
   const [dragging, setDragging] = useState(false);
   // The open card. Its element is the morph origin for the modal (Task 5).
   const [open, setOpen] = useState<{ slug: string; el: HTMLElement } | null>(null);
   const openSlug = open?.slug ?? null;
   const paused = hovered || focused || dragging || openSlug !== null;
+  const running = autoPlay && !paused;
 
-  const rootRef = useRef<HTMLDivElement>(null);
   const pressRef = useRef<Press | null>(null);
+  const suppressClickRef = useRef(false);
+  const runningRef = useRef(running);
+  const cardRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  const lastInput = useLastInput();
   const rotationRef = useRef(0);
   const rotation = useMotionValue(0);
   const smoothRotation = useSpring(rotation, SPRING);
 
-  // Stop at the angle the eye sees (the spring lags the target), so resuming carries on from there.
-  const holdAtVisibleAngle = useCallback(() => {
+  // Entering a pause from autoplay: stop at the angle the eye sees (the spring lags its target),
+  // so resuming carries on from there. Called from the event that pauses, before it moves the
+  // target itself, so it never throws away a drag or a turn-to-front.
+  const holdIfRunning = () => {
+    if (!runningRef.current) return;
     rotationRef.current = smoothRotation.get();
     rotation.set(rotationRef.current);
-  }, [rotation, smoothRotation]);
+  };
+
+  const turnTo = (target: number) => {
+    rotationRef.current = target;
+    rotation.set(target);
+    if (reducedMotion) smoothRotation.jump(target);
+  };
 
   useEffect(() => {
-    if (paused || !autoPlay) {
-      holdAtVisibleAngle();
-      return;
-    }
+    runningRef.current = running;
+    if (!running) return;
     let frame = 0;
     let last: number | null = null;
     const tick = (time: number) => {
@@ -89,71 +109,80 @@ export function ProjectRing({ projects, minCards = 6 }: { projects: RingProject[
     };
     frame = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(frame);
-  }, [paused, autoPlay, rotation, holdAtVisibleAngle]);
+  }, [running, rotation]);
 
   const slots = useMemo(() => {
     const filled = fillRing(projects, minCards);
-    return filled.map((slot, i) => {
-      const angle = START_ANGLE + (360 / filled.length) * i;
-      const rad = (angle * Math.PI) / 180;
-      return { ...slot, angle, x: Math.cos(rad) * radius, y: Math.sin(rad) * radius };
-    });
-  }, [projects, minCards, radius]);
+    return filled.map((slot, i) => ({ ...slot, angle: (360 / filled.length) * i }));
+  }, [projects, minCards]);
 
-  const angleAt = (clientX: number, clientY: number) => {
-    const rect = rootRef.current?.getBoundingClientRect();
-    if (!rect) return 0;
-    const dy = clientY - (rect.top + rect.height / 2);
-    const dx = clientX - (rect.left + rect.width / 2);
-    return (Math.atan2(dy, dx) * 180) / Math.PI;
-  };
+  // Cards toward the back dim; once facing away they take no pointer events (their backs are hidden).
+  useEffect(() => {
+    const update = (rot: number) => {
+      slots.forEach(({ angle }, i) => {
+        const el = cardRefs.current[i];
+        if (!el) return;
+        const facing = Math.cos(((angle + rot) * Math.PI) / 180);
+        el.style.opacity = String(0.4 + 0.6 * Math.max(0, facing));
+        el.style.pointerEvents = facing > 0.01 ? "" : "none";
+      });
+    };
+    update(smoothRotation.get());
+    return smoothRotation.on("change", update);
+  }, [slots, smoothRotation]);
 
-  const openCard = (el: HTMLElement) => {
-    const slug = el.dataset.slug;
-    if (slug) setOpen({ slug, el });
-  };
-
-  // Pointer handling lives on the root, so a drag can start anywhere and a card opens only on a
-  // press that stays put. The click that follows a pointer press is ignored (see onCardClick).
+  // Pointer handling lives on the root so a drag can start anywhere. Opening is the cards' click.
   const onPointerDown = (e: PointerEvent<HTMLDivElement>) => {
+    suppressClickRef.current = false;
     if (e.button !== 0) return;
-    const card = (e.target as Element).closest<HTMLElement>("[data-slug]");
-    pressRef.current = { id: e.pointerId, x: e.clientX, y: e.clientY, card, dragging: false, lastAngle: 0 };
+    pressRef.current = { id: e.pointerId, x: e.clientX, lastX: e.clientX, dragging: false };
   };
 
   const onPointerMove = (e: PointerEvent<HTMLDivElement>) => {
     const press = pressRef.current;
     if (!press || press.id !== e.pointerId) return;
     if (!press.dragging) {
-      if (Math.hypot(e.clientX - press.x, e.clientY - press.y) < DRAG_THRESHOLD) return;
+      if (Math.abs(e.clientX - press.x) < DRAG_THRESHOLD) return;
       press.dragging = true;
-      press.lastAngle = angleAt(press.x, press.y);
-      holdAtVisibleAngle();
+      holdIfRunning();
       setDragging(true);
-      rootRef.current?.setPointerCapture?.(e.pointerId);
+      e.currentTarget.setPointerCapture?.(e.pointerId);
     }
-    const angle = angleAt(e.clientX, e.clientY);
-    rotationRef.current += angleDelta(angle, press.lastAngle);
-    press.lastAngle = angle;
-    rotation.set(rotationRef.current);
+    turnTo(rotationRef.current + (e.clientX - press.lastX) * degreesPerPx);
+    press.lastX = e.clientX;
   };
 
-  const endPress = (e: PointerEvent<HTMLDivElement>, cancelled: boolean) => {
+  const endPress = (e: PointerEvent<HTMLDivElement>) => {
     const press = pressRef.current;
     if (!press || press.id !== e.pointerId) return;
     pressRef.current = null;
-    if (press.dragging) setDragging(false);
-    else if (!cancelled && press.card) openCard(press.card);
+    if (press.dragging) {
+      suppressClickRef.current = true; // the click that may follow ends a drag, not a press
+      setDragging(false);
+    }
   };
 
-  // Enter and Space activate a button as a click with detail 0; pointer clicks (detail >= 1) were
-  // already handled on pointerup, or were a drag.
+  // Every click opens (mouse, keyboard, assistive tech), except the one that ends a drag. Keyboard
+  // clicks (detail 0) are never suppressed, in case a drag's click went to the root instead.
   const onCardClick = (e: MouseEvent<HTMLButtonElement>) => {
-    if (e.detail === 0) openCard(e.currentTarget);
+    const suppressed = suppressClickRef.current && e.detail > 0;
+    suppressClickRef.current = false;
+    const slug = e.currentTarget.dataset.slug;
+    if (suppressed || !slug) return;
+    holdIfRunning();
+    setOpen({ slug, el: e.currentTarget });
   };
 
-  // Focus inside the ring pauses it (Review Focus 2). Mouse presses don't focus cards (see
-  // onMouseDown on the root), so a drag that starts on a card doesn't leave the ring held.
+  // Keyboard focus turns its card to the front (shortest way) and holds it there (Review Focus 2).
+  // Focus from a pointer, or put back after a mouse-closed modal, doesn't pause the ring.
+  const onFocus = (e: FocusEvent<HTMLDivElement>) => {
+    const index = Number((e.target as HTMLElement).dataset.index);
+    if (lastInput.current !== "keyboard" || Number.isNaN(index)) return;
+    holdIfRunning();
+    const front = -slots[index].angle;
+    turnTo(rotationRef.current + angleDelta(front, rotationRef.current));
+    setFocused(true);
+  };
   const onBlur = (e: FocusEvent<HTMLDivElement>) => {
     if (!e.currentTarget.contains(e.relatedTarget)) setFocused(false);
   };
@@ -164,46 +193,53 @@ export function ProjectRing({ projects, minCards = 6 }: { projects: RingProject[
   return (
     <>
       <div
-        ref={rootRef}
         className="relative mx-auto touch-pan-y select-none"
-        style={{ width: radius * 2 + width, height: radius * 2 + height }}
+        style={{ width: boxWidth, height: height + BREATHING, perspective: PERSPECTIVE }}
         data-paused={paused}
         data-autoplay={autoPlay}
         data-open-slug={openSlug ?? undefined}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
-        onPointerUp={(e) => endPress(e, false)}
-        onPointerCancel={(e) => endPress(e, true)}
-        onMouseDown={(e) => e.preventDefault()}
-        onFocus={() => setFocused(true)}
+        onPointerUp={endPress}
+        onPointerCancel={endPress}
+        onFocus={onFocus}
         onBlur={onBlur}
       >
-        <motion.div className="relative h-full w-full" style={{ rotate: smoothRotation, willChange: "transform" }}>
-          {slots.map(({ item: p, repeat, key, angle, x, y }, i) => (
-            <motion.button
+        {/* Pushed back by the radius, so the front card sits at z = 0 and reads at full size. */}
+        <motion.div
+          className="relative h-full w-full"
+          style={{ z: -radius, rotateY: smoothRotation, transformStyle: "preserve-3d", willChange: "transform" }}
+        >
+          {slots.map(({ item: p, repeat, key, angle }, i) => (
+            <button
               key={key}
+              ref={(el) => {
+                cardRefs.current[i] = el;
+              }}
               type="button"
               data-slug={p.slug}
+              data-index={i}
               aria-label={p.title}
               aria-hidden={repeat || undefined}
               tabIndex={repeat ? -1 : undefined}
               className="project-tint absolute top-1/2 left-1/2 flex cursor-pointer flex-col gap-3 border border-border bg-bg p-4 text-left text-fg"
-              style={{
-                ...tintVars(p.color),
-                width,
-                height,
-                marginLeft: -width / 2,
-                marginTop: -height / 2,
-                x,
-                y,
-                rotate: angle + 90,
-                willChange: "transform",
+              style={
+                {
+                  "--tint-light": p.color.light,
+                  "--tint-dark": p.color.dark,
+                  width,
+                  height,
+                  marginLeft: -width / 2,
+                  marginTop: -height / 2,
+                  transform: `rotateY(${angle}deg) translateZ(${radius}px)`,
+                  backfaceVisibility: "hidden",
+                } as CSSProperties
+              }
+              onPointerEnter={(e) => {
+                if (e.pointerType !== "mouse") return;
+                holdIfRunning();
+                setHovered(true);
               }}
-              initial={reducedMotion ? false : { opacity: 0, scale: 0.9 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{ duration: 0.5, delay: i * 0.05, ease: "easeOut" }}
-              whileHover={reducedMotion ? undefined : { scale: 1.05, transition: { duration: 0.2 } }}
-              onPointerEnter={(e) => e.pointerType === "mouse" && setHovered(true)}
               onPointerLeave={(e) => e.pointerType === "mouse" && setHovered(false)}
               onClick={onCardClick}
             >
@@ -214,12 +250,12 @@ export function ProjectRing({ projects, minCards = 6 }: { projects: RingProject[
                 No. {p.number}
               </span>
               <span className="block leading-tight font-medium tracking-tight">{p.title}</span>
-            </motion.button>
+            </button>
           ))}
         </motion.div>
       </div>
       {/* TASK 5: the modal goes here, OUTSIDE the root div: React events bubble through portals, and
-          the root's pointer/mousedown/focus handlers must not see the modal's. For example:
+          the root's pointer/focus handlers must not see the modal's. For example:
           {openProject && open && (
             <ProjectRingModal project={openProject} originEl={open.el} onClose={() => setOpen(null)} />
           )} */}
