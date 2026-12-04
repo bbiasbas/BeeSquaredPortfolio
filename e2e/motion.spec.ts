@@ -51,3 +51,15 @@ test("reduced motion holds the project ring still", async ({ page }) => {
   await page.waitForTimeout(1000);
   expect(await transform()).toBe(before);
 });
+
+test("the project ring rotates when motion is allowed", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/projects");
+  const ring = page.locator("[data-project-ring] [data-paused]").first();
+  await expect(ring.getByRole("button", { name: "Placeholder Project One" })).toBeVisible();
+  // The mouse stays at its default (0,0), away from the ring, so hover cannot pause it.
+  const transform = () => ring.evaluate((el) => getComputedStyle(el.firstElementChild!).transform);
+  const before = await transform();
+  await page.waitForTimeout(1000);
+  expect(await transform()).not.toBe(before);
+});

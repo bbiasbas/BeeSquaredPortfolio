@@ -21,7 +21,7 @@ export default async function ProjectsPage() {
       </p>
       {ring.length > 0 && (
         // Reserves the ring's box (1320x400, 820x320 below md) so nothing shifts when it mounts; the ring is wider than the page, so it is centred and clipped.
-        <div data-project-ring className="mt-16 flex h-[320px] justify-center overflow-hidden noscript:hidden md:mt-24 md:h-[400px] [&>*]:shrink-0">
+        <div data-project-ring className="-mx-6 mt-16 flex h-[320px] justify-center md:mx-0 overflow-hidden noscript:hidden md:mt-24 md:h-[400px] [&>*]:shrink-0">
           <ProjectRingMount projects={ring} />
         </div>
       )}
