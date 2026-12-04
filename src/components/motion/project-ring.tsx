@@ -1,11 +1,13 @@
 "use client";
 
 import { motion, useMotionValue, useSpring } from "motion/react";
+import { flushSync } from "react-dom";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import type { CSSProperties, FocusEvent, MouseEvent, PointerEvent } from "react";
 import { MiniChart } from "@/components/charts/mini-chart";
 import type { RingProject } from "@/lib/content/ring";
 import { fillRing } from "./fill-ring";
+import { ProjectRingModal } from "./project-ring-modal";
 
 // Rotation engine ported from src/components/react-bits/rotating-cards.tsx (never edited): a rAF
 // loop advances a motion value, smoothed by the same spring. Unlike the vendor's flat wheel, the
@@ -16,8 +18,8 @@ const PERSPECTIVE = 1400; // px
 const DRAG_THRESHOLD = 5; // px: a press that moves less than this is a click (Review Focus 1)
 const BREATHING = 80; // px of vertical room around the front card
 const SIZES = {
-  wide: { width: 260, height: 320, radius: 460 },
-  narrow: { width: 190, height: 240, radius: 280 },
+  wide: { width: 400, height: 320, radius: 460 },
+  narrow: { width: 260, height: 240, radius: 280 },
 };
 
 function useMediaQuery(query: string): boolean {
@@ -64,8 +66,8 @@ export function ProjectRing({ projects, minCards = 6 }: { projects: RingProject[
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false); // keyboard focus only
   const [dragging, setDragging] = useState(false);
-  // The open card. Its element is the morph origin for the modal (Task 5).
-  const [open, setOpen] = useState<{ slug: string; el: HTMLElement } | null>(null);
+  // The open card: its element is the modal's morph origin, hidden while open, and gets focus back.
+  const [open, setOpen] = useState<{ slug: string; el: HTMLElement; index: number } | null>(null);
   const openSlug = open?.slug ?? null;
   const paused = hovered || focused || dragging || openSlug !== null;
   const running = autoPlay && !paused;
@@ -170,14 +172,16 @@ export function ProjectRing({ projects, minCards = 6 }: { projects: RingProject[
     const slug = e.currentTarget.dataset.slug;
     if (suppressed || !slug) return;
     holdIfRunning();
-    setOpen({ slug, el: e.currentTarget });
+    setOpen({ slug, el: e.currentTarget, index: Number(e.currentTarget.dataset.index) });
   };
 
   // Keyboard focus turns its card to the front (shortest way) and holds it there (Review Focus 2).
-  // Focus from a pointer, or put back after a mouse-closed modal, doesn't pause the ring.
+  // Focus from a pointer, or put back after a mouse-closed modal, doesn't pause the ring, and ends
+  // a hold left by earlier keyboard focus.
   const onFocus = (e: FocusEvent<HTMLDivElement>) => {
+    if (lastInput.current !== "keyboard") return setFocused(false);
     const index = Number((e.target as HTMLElement).dataset.index);
-    if (lastInput.current !== "keyboard" || Number.isNaN(index)) return;
+    if (Number.isNaN(index)) return;
     holdIfRunning();
     const front = -slots[index].angle;
     turnTo(rotationRef.current + angleDelta(front, rotationRef.current));
@@ -187,8 +191,15 @@ export function ProjectRing({ projects, minCards = 6 }: { projects: RingProject[
     if (!e.currentTarget.contains(e.relatedTarget)) setFocused(false);
   };
 
+  // Close: show the card again, then give it focus back (a hidden element can't take focus).
+  const closeModal = () => {
+    const el = open?.el;
+    flushSync(() => setOpen(null));
+    el?.focus({ preventScroll: true });
+  };
+
   if (projects.length === 0) return null;
-  // TASK 5: const openProject = projects.find((p) => p.slug === openSlug);
+  const openProject = projects.find((p) => p.slug === openSlug);
 
   return (
     <>
@@ -233,6 +244,7 @@ export function ProjectRing({ projects, minCards = 6 }: { projects: RingProject[
                   marginTop: -height / 2,
                   transform: `rotateY(${angle}deg) translateZ(${radius}px)`,
                   backfaceVisibility: "hidden",
+                  visibility: open?.index === i ? "hidden" : undefined,
                 } as CSSProperties
               }
               onPointerEnter={(e) => {
@@ -254,11 +266,9 @@ export function ProjectRing({ projects, minCards = 6 }: { projects: RingProject[
           ))}
         </motion.div>
       </div>
-      {/* TASK 5: the modal goes here, OUTSIDE the root div: React events bubble through portals, and
-          the root's pointer/focus handlers must not see the modal's. For example:
-          {openProject && open && (
-            <ProjectRingModal project={openProject} originEl={open.el} onClose={() => setOpen(null)} />
-          )} */}
+      {/* Outside the root: React events bubble through portals, and the root's pointer and focus
+          handlers must not see the modal's. */}
+      {openProject && open && <ProjectRingModal project={openProject} originEl={open.el} onClose={closeModal} />}
     </>
   );
 }

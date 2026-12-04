@@ -205,6 +205,19 @@ describe("ProjectRing", () => {
     expect(ring(container)).toHaveAttribute("data-paused", "false");
   });
 
+  it("sizes cards 260×240 below md and 400×320 at md, the root 2r + w by h + 80", () => {
+    const { container, unmount } = render(<ProjectRing projects={two} />);
+    const card = container.querySelector("button")!;
+    expect([card.style.width, card.style.height]).toEqual(["260px", "240px"]);
+    expect([ring(container).style.width, ring(container).style.height]).toEqual(["820px", "320px"]);
+    unmount();
+    mockMedia(["(min-width: 768px)"]);
+    const wide = render(<ProjectRing projects={two} />);
+    const wideCard = wide.container.querySelector("button")!;
+    expect([wideCard.style.width, wideCard.style.height]).toEqual(["400px", "320px"]);
+    expect([ring(wide.container).style.width, ring(wide.container).style.height]).toEqual(["1320px", "400px"]);
+  });
+
   it("autoplays unless reduced motion is asked for", () => {
     const { container, unmount } = render(<ProjectRing projects={two} />);
     expect(ring(container)).toHaveAttribute("data-autoplay", "true");
