@@ -1,0 +1,8 @@
+[
+  { "name": "A", "hours": 2, "score": 61 },
+  { "name": "B", "hours": 4, "score": 68 },
+  { "name": "C", "hours": 5, "score": 72 },
+  { "name": "D", "hours": 7, "score": 79 },
+  { "name": "E", "hours": 9, "score": 85 },
+  { "name": "F", "hours": 12, "score": 90 }
+]

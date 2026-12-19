@@ -1,0 +1,6 @@
+[
+  { "file": "sports/2026-05-12-pickup-game.jpg", "alt": "Placeholder: players in a pickup basketball game", "caption": "Pickup game", "sport": "basketball", "date": "2026-05-12", "width": 3000, "height": 2000 },
+  { "file": "sports/2026-04-03-trail-run.jpg", "alt": "Placeholder: runner on a forest trail", "sport": "running", "date": "2026-04-03", "width": 2400, "height": 3600 },
+  { "file": "sports/2026-03-21-court-lines.jpg", "alt": "Placeholder: tennis court lines from above", "caption": "Court lines", "sport": "tennis", "date": "2026-03-21", "width": 4000, "height": 2667 },
+  { "file": "sports/2026-02-15-goal-kick.jpg", "alt": "Placeholder: soccer goalkeeper taking a goal kick", "sport": "soccer", "date": "2026-02-15", "width": 3200, "height": 2133 }
+]
