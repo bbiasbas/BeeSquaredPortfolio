@@ -1,10 +1,12 @@
 # BeeSquaredPortfolio Roadmap
 
-Source for bee-squared.org, a personal portfolio built around data-analytics case studies, with a Substack-fed blog and an interests section (Next.js, Tailwind, MDX). As of December 2026 the full v1 site is built in an open pull request (#1), but it is not merged or deployed yet. The default branch holds only the design spec and plan.
+Source for bee-squared.org, a personal portfolio built around data-analytics case studies, with a Substack-fed blog and an interests section (Next.js, Tailwind, MDX). As of December 2026 the full v1 site is built in an open pull request (#1), but it is not merged. The default branch holds this roadmap and the design spec and plan. Production deployment has not been verified.
 
 ## Done
 
 - v1 design spec and implementation plan (docs/superpowers/)
+## Implemented in [open PR #1](https://github.com/bbiasbas/BeeSquaredPortfolio/pull/1), not on the default branch
+
 - Next.js 16 app with light and dark design tokens and a theme toggle (#1)
 - MDX project case studies and JSON interests, validated with zod (#1)
 - Themed Recharts chart kit with screen-reader tables and no-JS fallbacks (#1)
